@@ -25,9 +25,10 @@ protocol LitteraCloudFileService: AnyObject {
     func startDownloading(_ url: URL) throws
     func conflicts(at url: URL) -> [LitteraConflictVersion]
     func contents(of version: LitteraConflictVersion, at url: URL) throws -> String
-    /// Marca los conflictos como resueltos. Con `version`, esa versión pasa a
-    /// ser el archivo; sin ella, se conserva el actual.
-    func resolveConflicts(at url: URL, using version: LitteraConflictVersion?) throws
+    /// Resuelve y retira solo las versiones `retiring`: otra que llegue
+    /// mientras se pregunta sigue en conflicto. Con `version`, esa versión pasa
+    /// a ser el archivo; sin ella, se conserva el actual.
+    func resolveConflicts(at url: URL, using version: LitteraConflictVersion?, retiring: [LitteraConflictVersion]) throws
 }
 
 final class LitteraSystemCloudFiles: LitteraCloudFileService {
@@ -66,7 +67,8 @@ final class LitteraSystemCloudFiles: LitteraCloudFileService {
         return text
     }
 
-    func resolveConflicts(at url: URL, using version: LitteraConflictVersion?) throws {
+    func resolveConflicts(at url: URL, using version: LitteraConflictVersion?, retiring: [LitteraConflictVersion]) throws {
+        let retiredIDs = Set(retiring.map(\.id))
         var coordinationError: NSError?
         var thrown: Error?
         NSFileCoordinator(filePresenter: nil).coordinate(
@@ -81,7 +83,8 @@ final class LitteraSystemCloudFiles: LitteraCloudFileService {
                 }
                 // Solo se retiran las versiones en conflicto: removeOtherVersions
                 // borraría también el historial de versiones del archivo.
-                for conflict in NSFileVersion.unresolvedConflictVersionsOfItem(at: writingURL) ?? [] {
+                for conflict in NSFileVersion.unresolvedConflictVersionsOfItem(at: writingURL) ?? []
+                where retiredIDs.contains(conflict.url.absoluteString) {
                     conflict.isResolved = true
                     try conflict.remove()
                 }

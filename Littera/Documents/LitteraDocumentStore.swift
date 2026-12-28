@@ -667,30 +667,39 @@ final class LitteraDocumentStore: ObservableObject {
             locale: locale
         )
         do {
-            switch choice {
-            case .keepBoth:
-                // Leer todas antes de resolver: si alguna falla, no se toca nada.
-                let others = try versions.map { version in
-                    (version, try cloud.contents(of: version, at: url))
-                }
-                try cloud.resolveConflicts(at: url, using: nil)
-                let baseName = (document.fileName as NSString).deletingPathExtension
-                for (version, text) in others {
-                    var copy = LitteraDocumentSession.untitled(locale: locale)
-                    copy.fileName = L10n.formatted(
-                        "ui.conflicto.copia",
-                        locale: locale,
-                        baseName,
-                        version.deviceName ?? L10n.tr("ui.otro.dispositivo", locale: locale)
-                    )
-                    copy.markdown = text
-                    copy.isDirty = true
-                    documents.append(copy)
-                }
-            case .keepMine:
-                try cloud.resolveConflicts(at: url, using: nil)
-            case .useOther:
-                try cloud.resolveConflicts(at: url, using: newest)
+            // La pregunta solo nombra la versión más reciente. Las demás se
+            // abren siempre como copias: no se descarta nada sin mostrarlo.
+            // Leer todas antes de resolver: si alguna falla, no se toca nada.
+            let kept = choice == .keepBoth ? versions : versions.filter { $0.id != newest.id }
+            let baseName = (document.fileName as NSString).deletingPathExtension
+            var copies: [(versionID: String, document: LitteraDocumentSession)] = []
+            for version in kept {
+                var copy = LitteraDocumentSession.untitled(locale: locale)
+                copy.fileName = L10n.formatted(
+                    "ui.conflicto.copia",
+                    locale: locale,
+                    baseName,
+                    version.deviceName ?? L10n.tr("ui.otro.dispositivo", locale: locale)
+                )
+                copy.markdown = try cloud.contents(of: version, at: url)
+                copy.isDirty = true
+                copies.append((version.id, copy))
+            }
+            // Las copias llegan al disco antes de retirar las versiones de iCloud.
+            if !copies.isEmpty {
+                documents.append(contentsOf: copies.map { $0.document })
+                flushRecovery()
+            }
+            do {
+                try cloud.resolveConflicts(at: url, using: choice == .useOther ? newest : nil, retiring: versions)
+            } catch {
+                // Sobran las copias de versiones que siguen en iCloud: se volverá a preguntar.
+                let unresolved = Set(cloud.conflicts(at: url).map(\.id))
+                let surplus = Set(copies.filter { unresolved.contains($0.versionID) }.map { $0.document.id })
+                if !surplus.isEmpty { documents.removeAll { surplus.contains($0.id) } }
+                throw error
+            }
+            if choice == .useOther {
                 let contents = try LitteraDocumentFile.read(url, presenter: presenters[documentID])
                 guard let index = documents.firstIndex(where: { $0.id == documentID }) else { return }
                 documents[index].markdown = contents.markdown

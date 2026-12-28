@@ -529,3 +529,9 @@ Usar esta plantilla para **cada sesión de Codex o de diseño en ChatGPT**. Es e
 - Cambio: `LitteraSourceColumnTextView` vacía el historial la primera vez que llega a una ventana. El cambio de modo conserva el editor y, con él, su historial.
 - Sin cambios: al volver a un documento anterior no se recupera su historial.
 - Pendiente: compilar en macOS y ejecutar `testUndoHistoryDoesNotCrossDocuments`; en Linux solo se ha comprobado la sintaxis.
+
+### 2026-12-28 · Conflictos de iCloud con varias versiones
+- Problema: la pregunta nombra solo la versión más reciente, pero «Conservar la de este Mac» y «Usar la otra» retiraban todas.
+- Cambio: las versiones no mostradas se abren como documentos nuevos sin guardar, igual que con «Conservar ambas». Las copias se escriben en la recuperación antes de retirar las versiones de iCloud, y solo se retiran las que había al preguntar. Si la resolución falla, se quitan las copias de las versiones que siguen en iCloud. Los diálogos no cambian.
+- Archivos afectados: `LitteraDocumentStore.swift`, `LitteraCloudFiles.swift` (`resolveConflicts(at:using:retiring:)`), `LitteraCloudTests.swift` (3 pruebas nuevas y 1 ampliada).
+- Pendiente: compilar y ejecutar las pruebas en macOS y comprobarlo con iCloud real (tres versiones del mismo archivo).

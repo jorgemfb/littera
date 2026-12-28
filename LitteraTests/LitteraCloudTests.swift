@@ -11,6 +11,9 @@ final class LitteraFakeCloud: LitteraCloudFileService {
     var conflictsByPath: [String: [LitteraConflictVersion]] = [:]
     var versionContents: [String: String] = [:]
     var startDownloadError: Error?
+    var resolveError: Error?
+    /// Se ejecuta justo antes de retirar las versiones.
+    var willResolve: (() -> Void)?
     private(set) var downloadsStarted: [String] = []
     private(set) var resolutions: [(path: String, versionID: String?)] = []
 
@@ -46,13 +49,15 @@ final class LitteraFakeCloud: LitteraCloudFileService {
         return text
     }
 
-    func resolveConflicts(at url: URL, using version: LitteraConflictVersion?) throws {
+    func resolveConflicts(at url: URL, using version: LitteraConflictVersion?, retiring: [LitteraConflictVersion]) throws {
+        willResolve?()
+        if let resolveError { throw resolveError }
         if let version {
             // Como NSFileVersion.replaceItem: la otra versión pasa a ser el archivo.
             try Data((versionContents[version.id] ?? "").utf8).write(to: url, options: .atomic)
         }
         resolutions.append((key(url), version?.id))
-        conflictsByPath[key(url)] = []
+        conflictsByPath[key(url)]?.removeAll { version in retiring.contains { $0.id == version.id } }
     }
 }
 
@@ -232,6 +237,53 @@ final class LitteraCloudTests: XCTestCase {
         XCTAssertEqual(cloud.resolutions.map(\.versionID), ["nuevo"], "Se usa la versión más reciente")
         XCTAssertEqual(store.activeDocument?.markdown, "reciente")
         XCTAssertFalse(store.activeDocument?.isDirty ?? true)
+        XCTAssertEqual(store.documents.filter { $0.fileURL == nil }.map(\.markdown), ["antigua"], "La versión no mostrada se conserva")
+    }
+
+    /// La pregunta solo nombra la versión más reciente: las demás no se descartan.
+    func testKeepMineKeepsVersionsNotShown() throws {
+        let url = try makeFile("diario.md", "mío")
+        cloud.markInICloud(url)
+        cloud.addConflict(url, id: "viejo", device: "iPad", text: "antigua", date: Date(timeIntervalSinceNow: -100))
+        cloud.addConflict(url, id: "nuevo", device: "iPhone", text: "reciente")
+        prompts.conflictChoice = .keepMine
+        let store = makeStore()
+        store.openDocument(at: url, locale: locale)
+        XCTAssertEqual(prompts.questions, ["conflict:diario.md:iPhone"])
+        let copy = try XCTUnwrap(store.documents.first { $0.fileURL == nil })
+        XCTAssertEqual(store.documents.count, 2)
+        XCTAssertEqual(copy.markdown, "antigua")
+        XCTAssertEqual(copy.fileName, "diario (versión de iPad).md")
+        XCTAssertTrue(copy.isDirty)
+        XCTAssertEqual(try String(contentsOf: url, encoding: .utf8), "mío")
+        XCTAssertTrue(cloud.conflicts(at: url).isEmpty)
+    }
+
+    func testCopiesAreOnDiskBeforeConflictIsResolved() throws {
+        let recovery = LitteraRecoveryStore(directory: directory.appendingPathComponent("Recovery", isDirectory: true))
+        let url = try makeFile("diario.md", "mío")
+        cloud.markInICloud(url)
+        cloud.addConflict(url, id: "v1", device: "iPad", text: "suyo")
+        prompts.conflictChoice = .keepBoth
+        var saved: [String] = []
+        cloud.willResolve = { saved = recovery.load().snapshots.map(\.markdown) }
+        let store = LitteraDocumentStore.isolated(prompts: prompts, cloud: cloud, observesFiles: false, recovery: recovery)
+        store.recoveryDelay = 60
+        store.openDocument(at: url, locale: locale)
+        XCTAssertEqual(saved, ["suyo"])
+    }
+
+    func testFailedResolutionDoesNotLeaveCopies() throws {
+        let url = try makeFile("diario.md", "mío")
+        cloud.markInICloud(url)
+        cloud.addConflict(url, id: "v1", device: "iPad", text: "suyo")
+        cloud.resolveError = CocoaError(.fileWriteNoPermission)
+        prompts.conflictChoice = .keepBoth
+        let store = makeStore()
+        store.openDocument(at: url, locale: locale)
+        XCTAssertEqual(prompts.errors, ["ui.error.icloud"])
+        XCTAssertEqual(store.documents.count, 1)
+        XCTAssertEqual(cloud.conflicts(at: url).count, 1, "Sigue pendiente")
     }
 
     func testUnreadableConflictLeavesEverythingUntouched() throws {
