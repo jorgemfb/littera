@@ -165,6 +165,11 @@ final class LitteraSourceEditorSyncTests: XCTestCase {
             undoManager.canUndo,
             "El editor nuevo empieza sin historial; paso: «\(undoManager.undoActionName)», nivel: \(undoManager.groupingLevel); \(state())"
         )
+        let editorWindow = try XCTUnwrap(window)
+        XCTAssertTrue(
+            LitteraApplicationDelegate().windowWillReturnUndoManager(editorWindow) === undoManager,
+            "Sin el foco en el editor, ⌘Z usa el historial del documento visible"
+        )
         if undoManager.canUndo { undoManager.undo() }
         drain()
         XCTAssertEqual(store.documents.first { $0.id == firstID }?.markdown, "unoX", state())

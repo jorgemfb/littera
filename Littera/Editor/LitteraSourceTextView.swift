@@ -107,6 +107,10 @@ struct LitteraSourceTextView: NSViewRepresentable {
             )
         }
         coordinator.disconnectStorage()
+        // Sin delegado usaría el historial de la ventana, que ya es de otro.
+        coordinator.textView?.breakUndoCoalescing()
+        coordinator.textView?.allowsUndo = false
+        coordinator.undoManager.removeAllActions()
         coordinator.textView?.delegate = nil
         coordinator.textView = nil
         coordinator.scrollView = nil
@@ -116,6 +120,10 @@ struct LitteraSourceTextView: NSViewRepresentable {
 
     final class Coordinator: NSObject, NSTextViewDelegate {
         var parent: LitteraSourceTextView
+
+        /// Historial propio: el de la ventana lo compartirían los editores de
+        /// todos los documentos, y el que sale aún anota lo tecleado.
+        let undoManager = UndoManager()
 
         var textView: LitteraSourceColumnTextView?
         /// En Vista previa el editor sigue vivo, pero oculto y desconectado.
@@ -394,7 +402,6 @@ struct LitteraSourceTextView: NSViewRepresentable {
                     self.suppressScrollUpdates = false
                     return
                 }
-                textView.finishUndoReset()
                 scrollView.layoutSubtreeIfNeeded()
                 textView.layoutSubtreeIfNeeded()
                 self.applySelection(self.parent.selectedRanges, to: textView)
@@ -489,6 +496,8 @@ struct LitteraSourceTextView: NSViewRepresentable {
         }
 
         // MARK: Delegado de NSTextView
+
+        func undoManager(for view: NSTextView) -> UndoManager? { undoManager }
 
         func textDidChange(_ notification: Notification) {
             guard let sender = notification.object as? NSTextView,

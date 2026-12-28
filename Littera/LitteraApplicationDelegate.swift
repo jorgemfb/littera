@@ -89,6 +89,8 @@ final class LitteraApplicationDelegate: NSObject, NSApplicationDelegate, NSWindo
     /// el delegado de la ventana, así que se registran aparte.
     private let editorWindows = NSHashTable<NSWindow>.weakObjects()
 
+    private let fallbackUndoManager = UndoManager()
+
     func isEditorWindow(_ window: NSWindow) -> Bool {
         editorWindows.contains(window)
     }
@@ -102,6 +104,12 @@ final class LitteraApplicationDelegate: NSObject, NSApplicationDelegate, NSWindo
     func windowShouldClose(_ window: NSWindow) -> Bool {
         guard let documentStore else { return true }
         return documentStore.protectUnsavedDocuments(locale: locale)
+    }
+
+    /// ⌘Z sin el foco en el editor (por ejemplo, tras cambiar una propiedad en
+    /// Vista previa) actúa sobre el historial del documento visible.
+    func windowWillReturnUndoManager(_ window: NSWindow) -> UndoManager? {
+        LitteraSourceColumnTextView.undoManager(in: window) ?? fallbackUndoManager
     }
 
     /// Abre el visor de ayuda de macOS en el índice de Littera.
