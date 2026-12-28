@@ -5,7 +5,7 @@
 ## Objetivo
 **Littera v1**: editor Markdown nativo de macOS, precioso, calmado y rápido. Abrir un archivo, escribir, previsualizar, buscar y guardar; nada más debe estorbar. **Local-first**, con iCloud Drive opcional (D79). iPadOS e iOS, pospuestos hasta tener macOS estable.
 
-**Estado (2026-12-28):** **1.0.2** (build 16) en `main`; la 1.0.1 es `v1.0.1` y la 1.0.0, `v1.0.0`. La siguiente iteración está propuesta en `docs/PENDIENTES_Y_ORDEN.md` y espera la aprobación del propietario. Repositorio público: `https://github.com/jorgemfb/littera` (licencia MIT), con un historial propio y limpio en la rama local `publico`; el historial completo solo está en este Mac. Subir requiere autorización del propietario.
+**Estado (2026-12-28):** **1.0.3** (build 17), preparada; la 1.0.2 es `v1.0.2`, la 1.0.1, `v1.0.1` y la 1.0.0, `v1.0.0`. La siguiente iteración está propuesta en `docs/PENDIENTES_Y_ORDEN.md` y espera la aprobación del propietario. Repositorio público: `https://github.com/jorgemfb/littera` (licencia MIT), con un historial propio y limpio en la rama local `publico`; el historial completo solo está en este Mac. Subir requiere autorización del propietario.
 
 ## Límites obligatorios
 - **Una sola barra superior nativa** de macOS: título del documento centrado y pulsable (abre los documentos abiertos) y, a la derecha, propiedades, lupa y `···`. Sin pestañas, selector de modos, segunda fila, biblioteca, barra lateral, inspector ni barras permanentes (D76). La barra de estado existe, pero está oculta por omisión (D78).

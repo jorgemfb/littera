@@ -10,11 +10,11 @@ Editor de Markdown **nativo para macOS**, escrito en Swift, SwiftUI y AppKit. Ab
 - **Exportación** a PDF y HTML, con índice opcional.
 - Interfaz en **español e inglés**, claro y oscuro, atajos configurables.
 
-**Versión actual:** 1.0.2 · **Requisitos:** macOS 27 o posterior.
+**Versión actual:** 1.0.3 · **Requisitos:** macOS 27 o posterior.
 
 ## Instalación
 
-1. Descarga `Littera-1.0.2.dmg` desde [Releases](https://github.com/jorgemfb/littera/releases).
+1. Descarga `Littera-1.0.3.dmg` desde [Releases](https://github.com/jorgemfb/littera/releases).
 2. Abre el DMG y arrastra **Littera** a **Aplicaciones**.
 3. **La primera vez**, macOS avisará de que no puede comprobar el desarrollador: esta versión no lleva firma Developer ID ni notarización de Apple. Intenta abrir Littera una vez y después ve a **Ajustes del Sistema → Privacidad y seguridad → Abrir igualmente**. Solo hace falta una vez.
 

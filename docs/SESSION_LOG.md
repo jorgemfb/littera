@@ -582,3 +582,7 @@ Usar esta plantilla para **cada sesión de Codex o de diseño en ChatGPT**. Es e
 - Comprobado por el propietario en macOS (`0f58244`): suite completa con 359 pruebas, 0 fallos y 12 omitidas (9 de rendimiento; las otras 3, previsiblemente las del foco de las paletas, que exigen la app al frente). Edición → Deshacer está activo en Vista previa y devuelve el título anterior.
 - Sin confirmar a mano: botón Copiar y título largo con la ventana mínima (sus pruebas automáticas pasan). Sin probar: rendimiento en macOS y un conflicto real de iCloud con tres versiones.
 - Las ejecuciones de GitHub Actions no han dado resultado: se cancelaron o siguen en cola.
+
+### 2026-12-28 · Littera 1.0.3 (build 17)
+- Fusionados en `main` los cambios posteriores a la 1.0.2 (`7cd7fe5`) y preparada la versión: solo cambian el número y la documentación.
+- Pendiente: compilar en Release y crear el DMG en un Mac, etiqueta `v1.0.3` y Release.

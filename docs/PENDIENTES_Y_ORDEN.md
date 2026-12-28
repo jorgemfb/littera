@@ -1,7 +1,7 @@
 # Littera · Estado y siguiente iteración
 
 **Fecha:** 2026-11-08 · **Rama:** `main` (fusionada desde `feature/littera-ui-redesign`) · **Respaldo previo:** `backup/pre-v1-30caf81`
-**Versión:** **1.0.2** (build 16, 2026-12-28): corrige la edición de propiedades en archivos con CRLF. La 1.0.1 fue la build 15 (`v1.0.1`). La 1.0.0 fue la build 14 (`v1.0.0`) y la RC1 la 13.
+**Versión:** **1.0.3** (build 17, 2026-12-28): correcciones de Deshacer, líneas, CRLF, iCloud, exportar e interfaz. La 1.0.2 fue la build 16 (`v1.0.2`). La 1.0.1 fue la build 15 (`v1.0.1`). La 1.0.0 fue la build 14 (`v1.0.0`) y la RC1 la 13.
 **Estado:** 1.0.0 cerrada. Suite completa: **334 pruebas, 0 fallos, 12 omitidas** (9 de benchmark, que solo corren con `LITTERA_BENCH`, y 3 de foco de teclado que se omiten si la app de pruebas no está al frente). La hoja de ruta 2.0 está en `docs/historico/PENDIENTES_Y_ORDEN_2.0.md`.
 
 Origen: auditoría del 2026-11-07 (hallazgos H1–H23). Cada paso es un commit con compilación, suite completa y, si toca la interfaz, capturas en claro y oscuro.
@@ -71,6 +71,13 @@ Arnés A/B en Release con corpus sintético (ver `AGENTS.md`). Diagnóstico medi
 | H23 | — | Guardado atómico también con hard links (D81) |
 
 Pendiente fuera del código: firma Developer ID y notarización (cuenta de Apple Developer); comprobar que los marcadores sobreviven a una actualización firmada.
+
+## 1.0.3 (2026-12-28)
+
+- Deshacer no mezcla documentos; mover líneas conserva saltos y selección; los comandos de texto e Intro respetan CRLF; los conflictos de iCloud abren las versiones no mostradas antes de resolver; exportar usa el texto actual; el título largo no oculta los botones de la barra; Copiar no tapa el código; Intro y recuento de palabras más rápidos.
+- Suite completa en macOS con el mismo código (`0f58244`): 359 pruebas, 0 fallos, 12 omitidas.
+- Pendiente: crear el DMG en un Mac, etiqueta `v1.0.3` y Release. Sin probar: conflicto real de iCloud con tres versiones y rendimiento en macOS.
+- Siguiente, a elección del propietario: abrir varios archivos a la vez, enlaces a otros `.md`, distinguir acentos al buscar.
 
 ## 1.0.2 (2026-12-28)
 - Editar una propiedad en un archivo con saltos de línea de Windows (CRLF) ya no borra otras claves ni rompe el cierre del frontmatter.

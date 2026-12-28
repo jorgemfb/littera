@@ -1,6 +1,6 @@
 # Littera 1.0.x · Lista de comprobación
 
-**Versión:** 1.0.2 (build 16; la 1.0.1 fue la 15, la 1.0.0 fue la 14 y la RC1 la 13). Las listas de etapas anteriores están en `docs/historico/`.
+**Versión:** 1.0.3 (build 17; la 1.0.2 fue la 16, la 1.0.1 fue la 15, la 1.0.0 fue la 14 y la RC1 la 13). Las listas de etapas anteriores están en `docs/historico/`.
 
 Cada punto indica cómo se comprueba: **[XCTest]** lo cubre la suite automática; **[manual]** necesita la app real (ratón, teclado, VoiceOver, otro Mac…). Marca `[x]` al comprobarlo en la app compilada en Release o instalada desde el DMG; anota debajo cualquier fallo.
 
@@ -68,7 +68,7 @@ Cada punto indica cómo se comprueba: **[XCTest]** lo cubre la suite automática
 - [ ] Exportar a PDF y HTML desde Archivo, `···` y la paleta; con índice si `toc: true`. [XCTest + manual]
 
 ## Instalación
-- [ ] `bash Tools/crear-dmg.sh` crea `dist/Littera-1.0.2.dmg` (1.0.2 (16)). [herramienta]
+- [ ] `bash Tools/crear-dmg.sh` crea `dist/Littera-1.0.3.dmg` (1.0.3 (17)). [herramienta]
 - [x] `bash Tools/crear-dmg.sh` crea `dist/Littera-1.0.1.dmg` (verificado montándolo: 1.0.1 (15), firma local, sandbox, sin `get-task-allow`). [herramienta]
 - [ ] Instalar desde el DMG en `/Applications`, abrir y reabrir documentos recientes (marcadores de seguridad). [manual]
 - [ ] Actualizar sobre una versión anterior conserva ajustes, recientes y accesos a carpetas. [manual]
