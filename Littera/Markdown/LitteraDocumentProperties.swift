@@ -398,7 +398,7 @@ nonisolated struct LitteraDocumentProperties: Equatable, Sendable {
 
     static func editingLimitation(in source: String) -> EditingLimitation? {
         guard let frontmatter = LitteraFrontmatter.detect(in: source) else {
-            let firstLine = source.prefix { $0 != "\n" }.trimmingCharacters(in: .whitespaces)
+            let firstLine = source.prefix { !LitteraLineBreak.isBreak($0) }.trimmingCharacters(in: .whitespaces)
             return firstLine == "---" ? .unclosedFrontmatter : nil
         }
         return unsupportedLine(in: frontmatter.yaml).map { .unsupportedYAML(line: $0) }
@@ -671,30 +671,33 @@ nonisolated struct LitteraDocumentProperties: Equatable, Sendable {
     }
 
     /// Quita de la sustitución las líneas iniciales y finales que no cambian.
-    private static func minimalChange(in source: String, range: NSRange, replacement: String) -> (NSRange, String) {
+    /// `replacement` llega con `\n`: las líneas se comparan sin contar el tipo de
+    /// salto, y las que se escriben llevan el del documento (`lineBreak`).
+    private static func minimalChange(in source: String, range: NSRange, replacement: String, lineBreak: String) -> (NSRange, String) {
         func lines(_ text: String) -> [String] {
             var result: [String] = []
             var current = ""
             for character in text {
                 current.append(character)
-                if character == "\n" { result.append(current); current = "" }
+                if LitteraLineBreak.isBreak(character) { result.append(current); current = "" }
             }
             if !current.isEmpty { result.append(current) }
             return result
         }
         let original = lines((source as NSString).substring(with: range))
-        let updated = lines(replacement)
+        let comparable = original.map(LitteraLineBreak.normalized)
+        let updated = lines(LitteraLineBreak.normalized(replacement))
         var prefix = 0
-        while prefix < original.count, prefix < updated.count, original[prefix] == updated[prefix] { prefix += 1 }
+        while prefix < original.count, prefix < updated.count, comparable[prefix] == updated[prefix] { prefix += 1 }
         var suffix = 0
         while suffix < original.count - prefix, suffix < updated.count - prefix,
-              original[original.count - 1 - suffix] == updated[updated.count - 1 - suffix] { suffix += 1 }
+              comparable[original.count - 1 - suffix] == updated[updated.count - 1 - suffix] { suffix += 1 }
         let length: ([String]) -> Int = { $0.reduce(0) { $0 + ($1 as NSString).length } }
         let start = range.location + length(Array(original.prefix(prefix)))
         let removed = length(Array(original[prefix..<(original.count - suffix)]))
         return (
             NSRange(location: start, length: removed),
-            updated[prefix..<(updated.count - suffix)].joined()
+            updated[prefix..<(updated.count - suffix)].joined().replacingOccurrences(of: "\n", with: lineBreak)
         )
     }
 
@@ -817,7 +820,10 @@ nonisolated struct LitteraDocumentProperties: Equatable, Sendable {
                 replacement = updated.isEmpty ? "" : updated + "\n"
             } else if updated.isEmpty {
                 // Se queda vacío: se quita también el salto de línea.
-                range = NSRange(location: frontmatter.yamlRange.location, length: frontmatter.yamlRange.length + 1)
+                range = NSRange(location: frontmatter.yamlRange.location, length: frontmatter.yamlRange.length)
+                if let lineBreak = (source as NSString).substring(from: NSMaxRange(range)).first {
+                    range.length += String(lineBreak).utf16.count
+                }
                 replacement = ""
             } else {
                 range = frontmatter.yamlRange
@@ -830,7 +836,9 @@ nonisolated struct LitteraDocumentProperties: Equatable, Sendable {
             replacement = "---\n" + line(key: key, value: value) + "\n---\n" + (source.isEmpty ? "" : "\n")
         }
         // Solo se sustituyen las líneas que cambian: deshacer marca lo justo.
-        (range, replacement) = minimalChange(in: source, range: range, replacement: replacement)
+        (range, replacement) = minimalChange(
+            in: source, range: range, replacement: replacement, lineBreak: LitteraLineBreak.used(in: source)
+        )
         let delta = (replacement as NSString).length - range.length
         var newSelection = selection
         if selection.location >= NSMaxRange(range) {

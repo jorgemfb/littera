@@ -42,6 +42,7 @@ Cada punto indica cómo se comprueba: **[XCTest]** lo cubre la suite automática
 ## Propiedades del frontmatter (D84)
 - [ ] Las diez propiedades gestionadas aparecen siempre; las ausentes, vacías. [XCTest]
 - [ ] Editar cambia solo la clave editada y ordena las gestionadas como el panel; con secciones de la plantilla, se respeta su orden. [XCTest]
+- [ ] Editar en un archivo con saltos de línea de Windows (CRLF) los conserva y no altera las demás claves. [XCTest + manual]
 - [ ] YAML no seguro: aviso y panel de solo lectura. [XCTest]
 - [ ] Deshacer y rehacer, también desde Vista previa. [XCTest + manual]
 - [ ] Panel en claro y oscuro. [manual]

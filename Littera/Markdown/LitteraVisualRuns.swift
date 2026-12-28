@@ -79,7 +79,9 @@ nonisolated enum LitteraVisualRunBuilder {
         /// Frontmatter con el YAML resaltado como un bloque de código.
         mutating func addFrontmatter(_ frontmatter: LitteraFrontmatter) {
             add(frontmatter.range, .frontmatter)
-            for token in LitteraSyntaxHighlighter.tokens(for: frontmatter.yaml, language: "yaml") {
+            // El texto original, no `yaml`: con CRLF las posiciones difieren.
+            let yaml = text.substring(with: frontmatter.yamlRange)
+            for token in LitteraSyntaxHighlighter.tokens(for: yaml, language: "yaml") {
                 add(
                     NSRange(location: frontmatter.yamlRange.location + token.range.location, length: token.range.length),
                     .codeToken(token.kind)

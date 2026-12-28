@@ -12,9 +12,11 @@ import Foundation
 nonisolated struct LitteraFrontmatter: Equatable, Sendable {
     /// Rango UTF-16 completo, delimitadores y salto de línea final incluidos.
     let range: NSRange
-    /// Contenido YAML entre los delimitadores.
+    /// Contenido YAML entre los delimitadores, siempre con saltos `\n` aunque
+    /// el archivo use CRLF: sus posiciones no sirven en el documento.
     let yaml: String
-    /// Rango UTF-16 del contenido YAML (sin delimitadores).
+    /// Rango UTF-16 del contenido YAML en el documento, con sus saltos de
+    /// línea originales (sin delimitadores ni el salto final).
     var yamlRange: NSRange = NSRange(location: 0, length: 0)
 
     /// Pares `clave: valor` de primer nivel, en orden. Las listas y los
@@ -46,13 +48,14 @@ nonisolated struct LitteraFrontmatter: Equatable, Sendable {
             let line = text.lineRange(for: NSRange(location: location, length: 0))
             let content = trimmedLine(text, line)
             if content == "---" || content == "..." {
-                let yamlRange = NSRange(location: NSMaxRange(firstLine), length: line.location - NSMaxRange(firstLine))
-                var yaml = text.substring(with: yamlRange)
-                if yaml.hasSuffix("\n") { yaml.removeLast() }
+                var yamlRange = NSRange(location: NSMaxRange(firstLine), length: line.location - NSMaxRange(firstLine))
+                if let last = text.substring(with: yamlRange).last, LitteraLineBreak.isBreak(last) {
+                    yamlRange.length -= String(last).utf16.count
+                }
                 return LitteraFrontmatter(
                     range: NSRange(location: 0, length: NSMaxRange(line)),
-                    yaml: yaml,
-                    yamlRange: NSRange(location: yamlRange.location, length: (yaml as NSString).length)
+                    yaml: LitteraLineBreak.normalized(text.substring(with: yamlRange)),
+                    yamlRange: yamlRange
                 )
             }
             guard NSMaxRange(line) > location else { break }
@@ -71,5 +74,22 @@ nonisolated struct LitteraFrontmatter: Equatable, Sendable {
 
     private static func trimmedLine(_ text: NSString, _ line: NSRange) -> String {
         text.substring(with: line).trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+}
+
+/// Saltos de línea de un documento: `\n`, `\r\n` (Windows) o `\r`. Para Swift
+/// `\r\n` es un solo `Character`, distinto de `\n`.
+nonisolated enum LitteraLineBreak {
+    static func isBreak(_ character: Character) -> Bool {
+        character == "\n" || character == "\r\n" || character == "\r"
+    }
+
+    static func normalized(_ text: String) -> String {
+        text.replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(of: "\r", with: "\n")
+    }
+
+    /// El que usa el documento: el primero que aparece, o `\n` si no hay.
+    static func used(in text: String) -> String {
+        text.first(where: isBreak).map { String($0) } ?? "\n"
     }
 }

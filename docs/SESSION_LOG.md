@@ -500,3 +500,10 @@ Usar esta plantilla para **cada sesión de Codex o de diseño en ChatGPT**. Es e
 - Auditoría previa del historial completo: sin secretos, claves ni archivos de firma; ningún archivo de más de 2 MB; el contenido del documento personal del propietario nunca estuvo versionado. Sí había datos personales: su correo en 197 commits (y otro en 24) y las capturas `docs/referencias-visuales/2026-10-27/` (nombre de su árbol genealógico, etiquetas con apellidos, rutas de su carpeta). Las capturas se retiran del árbol.
 - Decisión del propietario: publicar un **historial nuevo y limpio** (rama local `publico`, un commit con el árbol de la 1.0.1 firmado con `48606989+jorgemfb@users.noreply.github.com`); `main` conserva el historial completo solo en este Mac. Procedimiento para versiones futuras en `PENDIENTES_Y_ORDEN.md`.
 - El binario se adjunta a mano en la Release de GitHub (sin la herramienta `gh` no se puede subir sin un token).
+
+### 2026-12-28 · Propiedades en archivos con saltos de línea de Windows (CRLF)
+- Síntoma: editar una propiedad de un archivo con `\r\n` podía borrar otras claves y pegar el cierre al último valor (`title: Nuevo---`).
+- Causa: para Swift `\r\n` es un solo carácter, distinto de `\n`; el YAML conservaba el salto final y no se separaba en líneas.
+- Corrección: `LitteraFrontmatter.yaml` llega siempre con `\n`; `yamlRange` sigue apuntando al texto original (lo usa el resaltado). Al editar, las líneas que no cambian conservan su salto y las escritas llevan el del documento.
+- Prueba: `LitteraFrontmatterLineBreakTests` (6). Ejecutada en Linux (Swift 6.2) junto con las demás pruebas de propiedades sin AppKit: 32, 0 fallos. **Pendiente en macOS:** compilación con Xcode, suite completa y comprobación en la app.
+- Sin tocar: los comandos de líneas (ordenar, duplicar…) también tratan mal `\r\n`.
