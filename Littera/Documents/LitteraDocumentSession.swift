@@ -71,6 +71,13 @@ nonisolated extension String {
     /// equivalentes («é» precompuesta y «e» + tilde combinada), y un cambio
     /// solo de normalización no llegaba al documento ni se guardaba.
     func isIdentical(to other: String) -> Bool {
-        utf8.count == other.utf8.count && utf8.elementsEqual(other.utf8)
+        guard utf8.count == other.utf8.count else { return false }
+        // Se compara en cada pulsación: con memoria contigua, de una vez.
+        let contiguous = utf8.withContiguousStorageIfAvailable { lhs in
+            other.utf8.withContiguousStorageIfAvailable { rhs in
+                lhs.isEmpty || memcmp(lhs.baseAddress!, rhs.baseAddress!, lhs.count) == 0
+            }
+        }
+        return (contiguous ?? nil) ?? utf8.elementsEqual(other.utf8)
     }
 }

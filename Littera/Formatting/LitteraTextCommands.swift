@@ -429,17 +429,43 @@ nonisolated enum LitteraTextCommands {
     }
 
     /// La posición está dentro de un bloque de código cercado (se cuentan
-    /// las líneas ``` o ~~~ anteriores).
+    /// las líneas ``` o ~~~ anteriores). Recorre las unidades UTF-16 sin crear
+    /// una cadena por línea: se llama al pulsar Intro en documentos grandes.
     static func isInsideFence(_ ns: NSString, at location: Int) -> Bool {
-        var inFence = false
-        var position = 0
-        while position < min(location, ns.length) {
-            let line = ns.lineRange(for: NSRange(location: position, length: 0))
-            guard NSMaxRange(line) <= location else { break }
-            if isFence(ns.substring(with: line).trimmingCharacters(in: .newlines)) { inFence.toggle() }
-            position = NSMaxRange(line)
+        let end = min(location, ns.length)
+        guard end > 0 else { return false }
+        var units = [unichar](repeating: 0, count: end)
+        ns.getCharacters(&units, range: NSRange(location: 0, length: end))
+        return units.withUnsafeBufferPointer { units in
+            var inFence = false
+            var index = 0
+            while index < end {
+                var start = index
+                while start < end, start - index < 3, units[start] == 0x20 { start += 1 }
+                let opens = start + 2 < end && (units[start] == 0x60 || units[start] == 0x7E)
+                    && units[start + 1] == units[start] && units[start + 2] == units[start]
+                index = start
+                while index < end, !isLineBreak(units[index]) { index += 1 }
+                guard index < end else {
+                    // Una línea a medias no cuenta, salvo que acabe el texto.
+                    if opens, end == ns.length { inFence.toggle() }
+                    break
+                }
+                if units[index] == 0x0D, index + 1 < ns.length, ns.character(at: index + 1) == 0x0A {
+                    guard index + 1 < end else { break }
+                    index += 1
+                }
+                index += 1
+                if opens { inFence.toggle() }
+            }
+            return inFence
         }
-        return inFence
+    }
+
+    /// Los saltos que reconoce `NSString.lineRange`.
+    private static func isLineBreak(_ unit: unichar) -> Bool {
+        if unit > 0x0D, unit < 0x85 { return false }
+        return unit == 0x0A || unit == 0x0D || unit == 0x85 || unit == 0x2028 || unit == 0x2029
     }
 
     // MARK: - Mayúsculas y minúsculas
@@ -467,12 +493,14 @@ nonisolated enum LitteraTextCommands {
         let caret = selection.location
         let line = ns.lineRange(for: NSRange(location: caret, length: 0))
         let contentEnd = line.location + contentLength(of: line, in: ns)
-        guard caret <= contentEnd, !isInsideFence(ns, at: line.location) else { return nil }
+        guard caret <= contentEnd else { return nil }
 
         let lineText = ns.substring(with: NSRange(location: line.location, length: contentEnd - line.location))
         let nsLine = lineText as NSString
         guard let item = listMarker(in: lineText) else { return nil }
         guard caret >= line.location + item.fullLength else { return nil }
+        // Lo último: es lo único que recorre el documento.
+        guard !isInsideFence(ns, at: line.location) else { return nil }
 
         let rest = nsLine.substring(from: item.fullLength)
         if rest.trimmingCharacters(in: .whitespaces).isEmpty {

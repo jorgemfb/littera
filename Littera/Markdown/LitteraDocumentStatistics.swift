@@ -47,7 +47,9 @@ nonisolated struct LitteraDocumentStatistics: Equatable, Sendable {
                         inParagraph = true
                     }
                 }
-                if !inWord {
+                if Self.separatesWords(c) {
+                    inWord = false
+                } else if !inWord {
                     inWord = true
                     wordCount += 1
                 }
@@ -59,6 +61,11 @@ nonisolated struct LitteraDocumentStatistics: Equatable, Sendable {
         charactersWithoutSpaces = noSpaceCount
         lines = lineCount
         paragraphs = paragraphCount
+    }
+
+    /// Espacios menos corrientes, como el duro o el de ancho cero (U+200B).
+    private static func separatesWords(_ c: Unicode.Scalar) -> Bool {
+        c.value < 0x80 ? c.value == 0x0B || c.value == 0x0C : c.properties.isWhitespace || c.value == 0x200B
     }
 
     init(_ document: LitteraMarkdownDerivedDocument) {

@@ -8,9 +8,9 @@ nonisolated final class LitteraMarkdownDerivedDocument: Sendable {
     let rendered: LitteraMarkdownRenderDocument
     /// Tramos de estilo del resaltado de Fuente, calculados con el mismo AST.
     let visualRuns: [LitteraVisualRun]
-    /// Calculado una vez por versión; la barra de estado no recorre el texto.
-    let wordCount: Int
+    /// Calculadas una vez por versión; la barra de estado no recorre el texto.
     let statistics: LitteraDocumentStatistics
+    var wordCount: Int { statistics.words }
     let frontmatter: LitteraFrontmatter?
     private let byID: [String: LitteraMarkdownRenderBlock]
     private let rangedBlocks: [LitteraMarkdownRenderBlock]
@@ -22,19 +22,6 @@ nonisolated final class LitteraMarkdownDerivedDocument: Sendable {
         let parsed = LitteraMarkdownParser().parse(source)
         rendered = LitteraMarkdownRenderer().render(parsed)
         visualRuns = LitteraVisualRunBuilder.runs(for: parsed)
-        // Contar palabras sin crear substrings (reduce presión de memoria).
-        let prose = parsed.frontmatter.map { (source as NSString).substring(from: NSMaxRange($0.range)) } ?? source
-        var words = 0
-        var inWord = false
-        for c in prose.unicodeScalars {
-            if CharacterSet.whitespacesAndNewlines.contains(c) {
-                inWord = false
-            } else if !inWord {
-                inWord = true
-                words += 1
-            }
-        }
-        wordCount = words
         statistics = LitteraDocumentStatistics(source: source, frontmatter: parsed.frontmatter)
         frontmatter = parsed.frontmatter
         byID = Dictionary(uniqueKeysWithValues: rendered.blocks.map { ($0.id, $0) })

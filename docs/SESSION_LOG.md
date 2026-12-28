@@ -541,3 +541,11 @@ Usar esta plantilla para **cada sesión de Codex o de diseño en ChatGPT**. Es e
 - Cambio: `LitteraDocumentStore.currentDerivedDocument(for:)` devuelve el análisis publicado si está al día y, si no, analiza el texto en el momento. Lo usa `LitteraCommandHost`.
 - Comprobado en Linux, este cambio y el de los conflictos de iCloud: los dos métodos reales, compilados con sustitutos del resto del almacén, dan el resultado esperado. No equivale a la suite.
 - Pendiente: compilar y ejecutar en macOS `testExportUsesTheCurrentText` y la suite completa.
+
+### 2026-12-28 · Intro, recuento de palabras y comparación de textos
+- Intro: `isInsideFence` recorre el texto sin crear una cadena por línea y solo se llama en elementos de lista (antes, en cada Intro).
+- Palabras: un solo recuento, el de `LitteraDocumentStatistics`; la barra de estado y las estadísticas podían diferir con espacios duros. Se conserva el criterio de la barra de estado.
+- `String.isIdentical(to:)` compara la memoria directamente cuando es contigua.
+- Medido en **Linux**, Release, texto sintético de 992 KB, mediana de 15, antes → después: Intro en párrafo 127 → menos de 0,01 ms; Intro en lista 128 → 4 ms; recuentos 90 → 5 ms; comparación 3,1 → 0,02 ms. No son cifras de macOS: falta el A/B en Release con el arnés de la app.
+- Pruebas (Linux): 49 unitarias sin fallos y 150 000 textos aleatorios con el mismo resultado antes y después (salvo las palabras de las estadísticas, que ahora siguen a la barra de estado).
+- Pendiente: compilar, pasar la suite y medir en macOS.

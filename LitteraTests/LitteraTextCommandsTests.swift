@@ -78,6 +78,8 @@ final class LitteraTextCommandsTests: XCTestCase {
         XCTAssertNil(enter("|- uno"), "Cursor antes del marcador")
         XCTAssertNil(enter("```\n- dentro de código|"), "Dentro de un bloque de código")
         XCTAssertEqual(enter("```\ncódigo\n```\n- fuera|"), "```\ncódigo\n```\n- fuera\n- |")
+        XCTAssertNil(enter("   ~~~ swift\r\n- dentro|"), "Con sangría y CRLF")
+        XCTAssertEqual(enter("    ```\n- fuera|"), "    ```\n- fuera\n- |", "Cuatro espacios no abren un bloque cercado")
     }
 
     // MARK: Cierre de símbolos

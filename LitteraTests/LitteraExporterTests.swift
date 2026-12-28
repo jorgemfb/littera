@@ -35,6 +35,7 @@ final class LitteraDocumentStatisticsTests: XCTestCase {
         XCTAssertEqual(statistics.paragraphs, 3)
         XCTAssertEqual(statistics.lines, 4)
         XCTAssertEqual(statistics.readingMinutes, 1)
+        XCTAssertEqual(LitteraDocumentStatistics(source: "10\u{A0}km de\tviaje", frontmatter: nil).words, 4, "El espacio duro separa palabras")
         XCTAssertEqual(statistics.charactersWithoutSpaces, "#Título\nUnalínea\notralínea\nFin.".filter { !$0.isWhitespace }.count)
     }
 }
