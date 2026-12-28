@@ -111,40 +111,64 @@ final class LitteraSourceEditorSyncTests: XCTestCase {
         XCTAssertTrue(textView.undoManager?.canUndo ?? false, "El eco no vacía Deshacer")
     }
 
+    private func textViews(in view: NSView) -> [NSTextView] {
+        ((view as? NSTextView).map { [$0] } ?? []) + view.subviews.flatMap(textViews)
+    }
+
+    /// El editor conectado de un documento. Durante el cambio pueden convivir
+    /// en la ventana el que sale y el que entra: no vale el primero que haya.
+    private func editor(of id: String, in content: NSView) -> NSTextView? {
+        textViews(in: content).first { view in
+            guard let coordinator = view.delegate as? LitteraSourceTextView.Coordinator else { return false }
+            return coordinator.textView === view && coordinator.documentIDForDetach == id
+        }
+    }
+
+    private func describeEditors(in content: NSView, names: [String: String]) -> String {
+        textViews(in: content).map { view in
+            let coordinator = view.delegate as? LitteraSourceTextView.Coordinator
+            let owner = coordinator.map { names[$0.documentIDForDetach] ?? "otro" } ?? "desconectado"
+            return "[\(owner): «\(view.string)», deshacer: \(view.undoManager?.canUndo ?? false)]"
+        }.joined(separator: " ")
+    }
+
     /// Dos documentos con el mismo texto: ⌘Z en uno no toca lo hecho en el otro.
     func testUndoHistoryDoesNotCrossDocuments() throws {
-        let (store, initial) = try host("uno")
+        let (store, _) = try host("uno")
         let content = try XCTUnwrap(window?.contentView)
         let firstID = store.activeDocumentID
         store.newDocument(locale: Locale(identifier: "es_ES"))
         let secondID = store.activeDocumentID
         store.updateMarkdown(for: secondID, text: "unoX")
+        let names = [firstID: "primero", secondID: "segundo"]
+        func state() -> String { describeEditors(in: content, names: names) }
+
         // Sin esperar, SwiftUI no llega a ver el cambio de ida y vuelta.
-        XCTAssertTrue(wait { findTextView(in: content).map { $0 !== initial } ?? false }, "Editor del segundo")
+        XCTAssertTrue(wait { editor(of: secondID, in: content) != nil }, state())
         store.activeDocumentID = firstID
-        XCTAssertTrue(wait { findTextView(in: content)?.string == "uno" }, "Editor del primero")
+        XCTAssertTrue(wait { editor(of: firstID, in: content) != nil }, state())
         drain()
-        let first = try XCTUnwrap(findTextView(in: content))
+        let first = try XCTUnwrap(editor(of: firstID, in: content), state())
         window?.makeFirstResponder(first)
         first.setSelectedRange(NSRange(location: 3, length: 0))
         first.insertText("X", replacementRange: noReplacement)
         drain()
-        XCTAssertEqual(store.activeDocument?.markdown, "unoX")
-        XCTAssertTrue(first.undoManager?.canUndo ?? false)
+        XCTAssertEqual(store.activeDocument?.markdown, "unoX", state())
+        XCTAssertTrue(first.undoManager?.canUndo ?? false, state())
 
         store.activeDocumentID = secondID
-        XCTAssertTrue(wait { findTextView(in: content).map { $0 !== first } ?? false })
+        XCTAssertTrue(wait { editor(of: secondID, in: content) != nil }, state())
         drain()
-        let second = try XCTUnwrap(findTextView(in: content))
-        XCTAssertNotNil(second.undoManager)
+        let second = try XCTUnwrap(editor(of: secondID, in: content), state())
+        let undoManager = try XCTUnwrap(second.undoManager)
         XCTAssertFalse(
-            second.undoManager?.canUndo ?? false,
-            "El editor nuevo empieza sin historial; paso: «\(second.undoManager?.undoActionName ?? "")», nivel: \(second.undoManager?.groupingLevel ?? -1), ventana: \(second.window != nil), es el de la ventana: \(second.undoManager === window?.undoManager)"
+            undoManager.canUndo,
+            "El editor nuevo empieza sin historial; paso: «\(undoManager.undoActionName)», nivel: \(undoManager.groupingLevel); \(state())"
         )
-        second.undoManager?.undo()
+        if undoManager.canUndo { undoManager.undo() }
         drain()
-        XCTAssertEqual(store.documents.first { $0.id == firstID }?.markdown, "unoX")
-        XCTAssertEqual(store.documents.first { $0.id == secondID }?.markdown, "unoX")
+        XCTAssertEqual(store.documents.first { $0.id == firstID }?.markdown, "unoX", state())
+        XCTAssertEqual(store.documents.first { $0.id == secondID }?.markdown, "unoX", state())
     }
 
     func testExternalChangeReplacesEditorText() throws {
