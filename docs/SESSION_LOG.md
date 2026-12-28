@@ -508,3 +508,11 @@ Usar esta plantilla para **cada sesión de Codex o de diseño en ChatGPT**. Es e
 - Prueba: `LitteraFrontmatterLineBreakTests` (6). Ejecutada en Linux (Swift 6.2) junto con las demás pruebas de propiedades sin AppKit: 32, 0 fallos. En macOS, el propietario informa de que la suite pasó en su Mac con Xcode (2026-12-28).
 - Sin tocar: los comandos de líneas (ordenar, duplicar…) también tratan mal `\r\n`.
 - **Littera 1.0.2** (build 16): publica esta corrección. README: desde macOS 15, «clic derecho → Abrir» ya no evita el aviso de Gatekeeper; se indica «Abrir igualmente» en Ajustes del Sistema. DMG, etiqueta y Release, pendientes.
+
+### 2026-12-28 · Mover líneas: selección fuera del texto
+- Objetivo: corregir «Mover líneas arriba/abajo», que podía dejar la selección fuera del documento.
+- Archivos afectados: `LitteraTextCommands.swift` (`moveLines`), `LitteraTextCommandsTests.swift`.
+- Causa: con la penúltima línea seleccionada junto a su salto y una última línea sin salto, la línea movida pierde el salto, pero la selección conservaba su longitud. Al subir, los separadores distintos de `\n` (U+2028) daban una posición negativa.
+- Cambio: se intercambia el texto de las líneas y cada salto se queda en su sitio; la selección se limita al bloque movido. Se conservan así los CRLF al mover. Los demás comandos con CRLF siguen pendientes.
+- Pruebas ejecutadas y resultado: en Linux (Swift 6.2), 20 pruebas de `LitteraTextCommandsTests` (2 nuevas) y 61 469 casos aleatorios, sin fallos. Quedaron fuera las 2 pruebas de ese archivo que necesitan la app.
+- Pendiente: suite completa en macOS y comprobación en la app.

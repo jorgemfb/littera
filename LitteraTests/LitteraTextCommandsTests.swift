@@ -169,6 +169,27 @@ final class LitteraTextCommandsTests: XCTestCase {
         XCTAssertNil(apply(.moveLinesDown, "primera\nú|ltima"))
     }
 
+    /// La selección incluía el salto y, al llegar al final sin salto, salía del texto.
+    func testMoveLinesKeepsSelectionInsideText() {
+        XCTAssertEqual(apply(.moveLinesDown, "uno\n[[dos\n]]tres"), "uno\ntres\n[[dos]]")
+        XCTAssertEqual(apply(.moveLinesDown, "uno\n[[dos\n]]tres\n"), "uno\ntres\n[[dos\n]]")
+        XCTAssertEqual(apply(.moveLinesUp, "a\u{2028}[[b]]"), "[[b]]\u{2028}a", "Separador de línea Unicode")
+    }
+
+    func testMoveLinesKeepsLineBreaks() {
+        func move(_ command: LitteraEditingCommand, _ text: String, at location: Int, _ length: Int = 0) -> (String, NSRange)? {
+            LitteraTextCommands.edit(for: command, in: text, selection: NSRange(location: location, length: length)).map {
+                ((text as NSString).replacingCharacters(in: $0.range, with: $0.replacement), $0.selection)
+            }
+        }
+        let down = move(.moveLinesDown, "uno\r\ndos\r\ntres", at: 5, 5)
+        XCTAssertEqual(down?.0, "uno\r\ntres\r\ndos")
+        XCTAssertEqual(down?.1, NSRange(location: 11, length: 3))
+        let up = move(.moveLinesUp, "uno\r\ndos\r\ntres", at: 12)
+        XCTAssertEqual(up?.0, "uno\r\ntres\r\ndos")
+        XCTAssertEqual(up?.1, NSRange(location: 7, length: 0))
+    }
+
     func testDuplicateLines() {
         XCTAssertEqual(apply(.duplicateLines, "uno|\ndos"), "uno\nuno|\ndos")
         XCTAssertEqual(apply(.duplicateLines, "uno\nd|os"), "uno\ndos\nd|os", "Última línea sin salto")

@@ -154,6 +154,8 @@ nonisolated enum LitteraTextCommands {
         return length
     }
 
+    /// Intercambia las líneas con la vecina. Cada salto se queda en su sitio:
+    /// así se conservan los CRLF y la última línea puede seguir sin salto.
     private static func moveLines(in ns: NSString, selection: NSRange, up: Bool) -> LitteraTextEdit? {
         let block = linesRange(in: ns, selection: selection)
         let other: NSRange
@@ -161,25 +163,32 @@ nonisolated enum LitteraTextCommands {
             guard block.location > 0, block.length > 0 else { return nil }
             other = ns.lineRange(for: NSRange(location: block.location - 1, length: 0))
         } else {
-            guard NSMaxRange(block) < ns.length,
-                  ns.character(at: NSMaxRange(block) - 1) == 0x0A else { return nil }
+            guard NSMaxRange(block) < ns.length else { return nil }
             other = ns.lineRange(for: NSRange(location: NSMaxRange(block), length: 0))
         }
+        let first = splitLineBreak(of: up ? other : block, in: ns)
+        let second = splitLineBreak(of: up ? block : other, in: ns)
         let region = NSUnionRange(block, other)
-        let regionText = ns.substring(with: region)
-        let endsWithNewline = regionText.hasSuffix("\n")
-        var lines = (endsWithNewline ? String(regionText.dropLast()) : regionText).components(separatedBy: "\n")
-        if up {
-            lines.append(lines.removeFirst())
-        } else {
-            lines.insert(lines.removeLast(), at: 0)
-        }
-        let replacement = lines.joined(separator: "\n") + (endsWithNewline ? "\n" : "")
-        let shift = contentLength(of: other, in: ns) + 1
+        let movedStart = region.location + (up ? 0 : (second.content + first.lineBreak as NSString).length)
+        let moved = up ? second.content + first.lineBreak : first.content + second.lineBreak
+        // El bloque puede perder su salto al llegar al final del documento: la
+        // selección nunca sale de él.
+        let movedEnd = movedStart + (moved as NSString).length
+        let start = min(movedStart + selection.location - block.location, movedEnd)
         return LitteraTextEdit(
             range: region,
-            replacement: replacement,
-            selection: NSRange(location: selection.location + (up ? -shift : shift), length: selection.length)
+            replacement: second.content + first.lineBreak + first.content + second.lineBreak,
+            selection: NSRange(location: start, length: min(selection.length, movedEnd - start))
+        )
+    }
+
+    /// Texto de unas líneas completas y el salto con el que acaban, si lo hay.
+    private static func splitLineBreak(of lines: NSRange, in ns: NSString) -> (content: String, lineBreak: String) {
+        var contentsEnd = 0
+        ns.getLineStart(nil, end: nil, contentsEnd: &contentsEnd, for: lines)
+        return (
+            ns.substring(with: NSRange(location: lines.location, length: contentsEnd - lines.location)),
+            ns.substring(with: NSRange(location: contentsEnd, length: NSMaxRange(lines) - contentsEnd))
         )
     }
 
