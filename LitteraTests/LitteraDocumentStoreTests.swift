@@ -71,6 +71,23 @@ final class LitteraDocumentStoreTests: XCTestCase {
         withExtendedLifetime(subscription) {}
     }
 
+    /// Exportar nada más escribir usa el texto actual, no el último análisis.
+    func testExportUsesTheCurrentText() throws {
+        let store = LitteraDocumentStore.isolated()
+        let id = store.activeDocumentID
+        store.updateMarkdown(for: id, text: "# Uno\n")
+        XCTAssertEqual(store.currentDerivedDocument(for: id)?.source, "# Uno\n", "Sin esperar al análisis")
+        let deadline = Date().addingTimeInterval(5)
+        while store.derivedDocuments[id]?.source != "# Uno\n" && Date() < deadline {
+            RunLoop.main.run(until: Date().addingTimeInterval(0.01))
+        }
+        let published = try XCTUnwrap(store.derivedDocuments[id])
+        XCTAssertTrue(store.currentDerivedDocument(for: id) === published, "Al día: no se analiza dos veces")
+        store.updateMarkdown(for: id, text: "# Uno\n\nFinal")
+        XCTAssertEqual(store.currentDerivedDocument(for: id)?.source, "# Uno\n\nFinal")
+        XCTAssertNil(store.currentDerivedDocument(for: "no-existe"))
+    }
+
     func testSwitchingDocumentsPreservesEachMarkdownValue() {
         let store = LitteraDocumentStore.isolated()
         let firstDocumentID = store.activeDocumentID

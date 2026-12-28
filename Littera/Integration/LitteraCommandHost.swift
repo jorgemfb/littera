@@ -206,7 +206,7 @@ struct LitteraCommandHost<Content: View>: View {
     private func exportActiveDocument(_ format: LitteraExporter.Format) {
         dismissPalette()
         guard let document = documentStore.activeDocument,
-              let derived = documentStore.derivedDocuments[document.id] else { return }
+              let derived = documentStore.currentDerivedDocument(for: document.id) else { return }
         LitteraExporter.export(document, derived: derived, format: format, locale: locale)
     }
 

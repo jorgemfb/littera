@@ -237,6 +237,15 @@ final class LitteraDocumentStore: ObservableObject {
         documents.first(where: { $0.id == activeDocumentID })
     }
 
+    /// Análisis del texto actual para exportar. El publicado puede ir un
+    /// instante por detrás de lo escrito: en ese caso se analiza aquí mismo.
+    func currentDerivedDocument(for documentID: String) -> LitteraMarkdownDerivedDocument? {
+        guard let document = documents.first(where: { $0.id == documentID }) else { return nil }
+        let latest = derivedDocuments[documentID]
+        if let latest, latest.source.isIdentical(to: document.markdown) { return latest }
+        return LitteraMarkdownDerivedDocument(source: document.markdown, revision: (latest?.revision ?? 0) + 1)
+    }
+
     func updateMarkdown(for documentID: String, text: String) {
         guard let index = documents.firstIndex(where: { $0.id == documentID }) else { return }
         guard !documents[index].markdown.isIdentical(to: text) else { return }
