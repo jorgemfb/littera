@@ -167,10 +167,11 @@ final class LitteraSourceEditorSyncTests: XCTestCase {
         )
         let editorWindow = try XCTUnwrap(window)
         XCTAssertTrue(
-            LitteraApplicationDelegate().windowWillReturnUndoManager(editorWindow) === undoManager,
-            "Sin el foco en el editor, ⌘Z usa el historial del documento visible"
+            editorWindow.undoManager === undoManager,
+            "Sin el foco en el editor, ⌘Z usa el mismo historial"
         )
         if undoManager.canUndo { undoManager.undo() }
+        XCTAssertTrue(second.allowsUndo)
         drain()
         XCTAssertEqual(store.documents.first { $0.id == firstID }?.markdown, "unoX", state())
         XCTAssertEqual(store.documents.first { $0.id == secondID }?.markdown, "unoX", state())

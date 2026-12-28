@@ -307,6 +307,16 @@ final class LitteraManagedPropertiesEditorTests: XCTestCase {
         XCTAssertTrue(target.setDocumentProperty("title", to: "B", documentText: before))
         spin(0.2)
         XCTAssertEqual(store.activeDocument?.markdown, "---\ntitle: B\n---\n\nTexto\n")
+        // En Vista previa el foco no está en el editor: el menú Edición y ⌘Z
+        // usan el historial de la ventana.
+        let windowUndo = try XCTUnwrap(textView.window?.undoManager)
+        XCTAssertTrue(windowUndo.canUndo, "Deshacer está activo en Vista previa")
+        windowUndo.undo()
+        spin(0.2)
+        XCTAssertEqual(store.activeDocument?.markdown, before, "Deshacer desde Vista previa")
+        windowUndo.redo()
+        spin(0.2)
+        XCTAssertEqual(store.activeDocument?.markdown, "---\ntitle: B\n---\n\nTexto\n")
 
         NotificationCenter.default.post(name: .litteraSetMode, object: LitteraEditorMode.source.rawValue)
         spin(0.5)

@@ -278,18 +278,26 @@ final class LitteraSourceColumnTextView: LitteraEditorTextView {
         }
     }
 
-    /// Historial de deshacer del editor que muestra cada ventana.
-    private static let windowUndoManagers = NSMapTable<NSWindow, UndoManager>.weakToWeakObjects()
+    /// Editor que muestra cada ventana.
+    private static let currentEditors = NSMapTable<NSWindow, LitteraSourceColumnTextView>.weakToWeakObjects()
 
-    static func undoManager(in window: NSWindow) -> UndoManager? {
-        windowUndoManagers.object(forKey: window)
-    }
-
+    /// El historial de deshacer es el de la ventana, para que ⌘Z funcione
+    /// también sin el foco en el editor (Vista previa). Cada documento tiene
+    /// su propio editor: cuando llega uno, el anterior deja de anotar pasos
+    /// —puede seguir un momento en la ventana— y el historial se vacía.
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
-        if let window, let undoManager {
-            Self.windowUndoManagers.setObject(undoManager, forKey: window)
-        }
+        guard let window else { return }
+        let previous = Self.currentEditors.object(forKey: window)
+        guard previous !== self else { return }
+        previous?.breakUndoCoalescing()
+        previous?.allowsUndo = false
+        Self.currentEditors.setObject(self, forKey: window)
+        allowsUndo = true
+        guard let undoManager = window.undoManager else { return }
+        // Un grupo abierto conservaría lo tecleado en el documento anterior.
+        while undoManager.groupingLevel > 0 { undoManager.endUndoGrouping() }
+        undoManager.removeAllActions()
     }
 
     override func setFrameSize(_ newSize: NSSize) {

@@ -571,3 +571,11 @@ Usar esta plantilla para **cada sesión de Codex o de diseño en ChatGPT**. Es e
 - Síntoma (capturas del propietario): una primera línea larga pasaba por debajo de Copiar; había que dejar una línea en blanco.
 - Causa: la Vista previa con TextKit no reservaba los 64 pt a la derecha que sí deja la versión SwiftUI. Ahora ambas usan la misma medida; el código ajusta antes la línea y el bloque no gana altura vacía.
 - Pendiente: compilar en macOS, ejecutar `testLongCodeLeavesRoomForTheCopyButton` y comprobarlo en la app.
+- Suite completa en macOS (`3dcedb4`): 359 pruebas, 0 fallos, 12 omitidas (9 de rendimiento y 3 que se omiten sin la app al frente).
+
+### 2026-12-28 · Deshacer en gris en Vista previa
+- Síntoma (capturas del propietario, `3dcedb4`): tras cambiar una propiedad en Vista previa, Edición → Deshacer sale en gris; en Fuente está activo.
+- Causa: el historial propio de cada editor (`3ed001b`). La ventana no llegaba a usarlo a través de su delegado; ninguna prueba miraba el historial de la ventana.
+- Solución: se vuelve al historial de la ventana. Al entrar el editor de otro documento, el anterior deja de anotar pasos, se cierra el grupo abierto y se vacía. `LitteraApplicationDelegate` queda como en la 1.0.2.
+- `testEditInPreviewCanBeUndoneBackInSource` deshace y rehace ahora desde el historial de la ventana.
+- Pendiente: repetir las pruebas y el menú Edición en macOS.
