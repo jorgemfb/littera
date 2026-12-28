@@ -523,3 +523,9 @@ Usar esta plantilla para **cada sesión de Codex o de diseño en ChatGPT**. Es e
 - Cambios: ordenar, duplicar, tareas, listas, citas y encabezados conservan el salto de cada línea; lo insertado (Intro, continuar lista, bloque de código, separador, tabla) usa el primer salto del documento. Negrita y similares no abarcan el salto. El recuento de párrafos trata `\r\n` como un solo salto.
 - Pruebas ejecutadas y resultado (Linux, Swift 6.2): 49 pruebas unitarias sin AppKit, 0 fallos. Con textos aleatorios: 640 000 comparaciones CRLF frente a `\n` con el mismo resultado, y 465 000 con `\n` antes y después del cambio, sin diferencias.
 - Pendiente: suite completa en macOS y la prueba de Intro (`testReturnKeepsDocumentLineBreaks`), que necesita AppKit y no se ha ejecutado. Pegar texto con `\n` en un archivo CRLF sigue mezclando saltos.
+
+### 2026-12-28 · Deshacer no cruza de un documento a otro
+- Causa (por lectura, sin reproducir en macOS): el historial de deshacer es el de la ventana y nada lo vaciaba al cambiar de documento, aunque cada documento tiene su propio editor.
+- Cambio: `LitteraSourceColumnTextView` vacía el historial la primera vez que llega a una ventana. El cambio de modo conserva el editor y, con él, su historial.
+- Sin cambios: al volver a un documento anterior no se recupera su historial.
+- Pendiente: compilar en macOS y ejecutar `testUndoHistoryDoesNotCrossDocuments`; en Linux solo se ha comprobado la sintaxis.

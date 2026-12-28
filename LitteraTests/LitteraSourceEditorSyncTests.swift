@@ -111,6 +111,35 @@ final class LitteraSourceEditorSyncTests: XCTestCase {
         XCTAssertTrue(textView.undoManager?.canUndo ?? false, "El eco no vacía Deshacer")
     }
 
+    /// Dos documentos con el mismo texto: ⌘Z en uno no toca lo hecho en el otro.
+    func testUndoHistoryDoesNotCrossDocuments() throws {
+        let (store, initial) = try host("uno")
+        let content = try XCTUnwrap(window?.contentView)
+        let firstID = store.activeDocumentID
+        store.newDocument(locale: Locale(identifier: "es_ES"))
+        let secondID = store.activeDocumentID
+        store.updateMarkdown(for: secondID, text: "unoX")
+        store.activeDocumentID = firstID
+        XCTAssertTrue(wait { findTextView(in: content).map { $0 !== initial && $0.string == "uno" } ?? false })
+        let first = try XCTUnwrap(findTextView(in: content))
+        window?.makeFirstResponder(first)
+        first.setSelectedRange(NSRange(location: 3, length: 0))
+        first.insertText("X", replacementRange: noReplacement)
+        drain()
+        XCTAssertEqual(store.activeDocument?.markdown, "unoX")
+        XCTAssertTrue(first.undoManager?.canUndo ?? false)
+
+        store.activeDocumentID = secondID
+        XCTAssertTrue(wait { findTextView(in: content).map { $0 !== first } ?? false })
+        drain()
+        let second = try XCTUnwrap(findTextView(in: content))
+        XCTAssertFalse(second.undoManager?.canUndo ?? true, "El editor nuevo empieza sin historial")
+        second.undoManager?.undo()
+        drain()
+        XCTAssertEqual(store.documents.first { $0.id == firstID }?.markdown, "unoX")
+        XCTAssertEqual(store.documents.first { $0.id == secondID }?.markdown, "unoX")
+    }
+
     func testExternalChangeReplacesEditorText() throws {
         let (store, textView) = try host("uno")
         store.updateMarkdown(for: store.activeDocumentID, text: "otro texto")
