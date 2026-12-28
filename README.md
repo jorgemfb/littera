@@ -12,6 +12,14 @@ Editor de Markdown **nativo para macOS**, escrito en Swift, SwiftUI y AppKit. Ab
 
 **Versión actual:** 1.0.3 · **Requisitos:** macOS 27 o posterior.
 
+### Novedades de la 1.0.3
+
+- **Deshacer** ya no arrastra cambios de un documento a otro.
+- **Mover, ordenar o duplicar líneas**, las listas e Intro conservan los saltos de línea del archivo, también los de Windows (CRLF).
+- **Conflictos de iCloud:** se abren todas las versiones antes de resolverlos.
+- **Exportar** a PDF y HTML incluye siempre lo último que has escrito.
+- **Interfaz:** un título largo ya no oculta los botones de la barra, y «Copiar» ya no tapa el código.
+
 ## Instalación
 
 1. Descarga `Littera-1.0.3.dmg` desde [Releases](https://github.com/jorgemfb/littera/releases).
@@ -76,4 +84,4 @@ Incluye componentes de terceros con sus propias licencias: Swift Markdown (Apach
 
 **Littera** is a native Markdown editor for macOS, built with Swift, SwiftUI and AppKit. It is local-first (no account, works offline, plain UTF-8 `.md` files), with three modes (Source, Split, Preview), a `⌘K` command palette, CommonMark + GFM, native Mermaid diagrams, an editable YAML frontmatter panel and PDF/HTML export. The interface is available in Spanish and English.
 
-Download the DMG from [Releases](https://github.com/jorgemfb/littera/releases). The app is not signed with a Developer ID yet, so the first time try to open it once and then go to **System Settings → Privacy & Security → Open Anyway**. Requires macOS 27 or later. To build it, open `Littera.xcodeproj` in Xcode 27 and run the **Littera** scheme. Released under the [MIT License](LICENSE).
+Download the DMG from [Releases](https://github.com/jorgemfb/littera/releases). The app is not signed with a Developer ID yet, so the first time try to open it once and then go to **System Settings → Privacy & Security → Open Anyway**. Current version: 1.0.3. Requires macOS 27 or later. To build it, open `Littera.xcodeproj` in Xcode 27 and run the **Littera** scheme. Released under the [MIT License](LICENSE).
