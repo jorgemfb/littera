@@ -130,6 +130,11 @@ class LitteraEditorTextView: NSTextView {
             LitteraEditingTarget.perform(edit, on: self)
             return
         }
+        // AppKit inserta siempre `\n`: en un archivo CRLF mezclaría saltos.
+        if isEditable, !hasMarkedText(), LitteraLineBreak.used(in: string) == "\r\n" {
+            super.insertText("\r\n", replacementRange: selectedRange())
+            return
+        }
         super.insertNewline(sender)
     }
 

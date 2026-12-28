@@ -506,7 +506,7 @@ Usar esta plantilla para **cada sesión de Codex o de diseño en ChatGPT**. Es e
 - Causa: para Swift `\r\n` es un solo carácter, distinto de `\n`; el YAML conservaba el salto final y no se separaba en líneas.
 - Corrección: `LitteraFrontmatter.yaml` llega siempre con `\n`; `yamlRange` sigue apuntando al texto original (lo usa el resaltado). Al editar, las líneas que no cambian conservan su salto y las escritas llevan el del documento.
 - Prueba: `LitteraFrontmatterLineBreakTests` (6). Ejecutada en Linux (Swift 6.2) junto con las demás pruebas de propiedades sin AppKit: 32, 0 fallos. En macOS, el propietario informa de que la suite pasó en su Mac con Xcode (2026-12-28).
-- Sin tocar: los comandos de líneas (ordenar, duplicar…) también tratan mal `\r\n`.
+- Sin tocar: los comandos de líneas (ordenar, duplicar…) también tratan mal `\r\n` (corregido después, ver «Comandos de texto en archivos CRLF»).
 - **Littera 1.0.2** (build 16): publica esta corrección. README: desde macOS 15, «clic derecho → Abrir» ya no evita el aviso de Gatekeeper; se indica «Abrir igualmente» en Ajustes del Sistema. DMG, etiqueta y Release, pendientes.
 
 ### 2026-12-28 · Mover líneas: selección fuera del texto
@@ -516,3 +516,10 @@ Usar esta plantilla para **cada sesión de Codex o de diseño en ChatGPT**. Es e
 - Cambio: se intercambia el texto de las líneas y cada salto se queda en su sitio; la selección se limita al bloque movido. Se conservan así los CRLF al mover. Los demás comandos con CRLF siguen pendientes.
 - Pruebas ejecutadas y resultado: en Linux (Swift 6.2), 20 pruebas de `LitteraTextCommandsTests` (2 nuevas) y 61 469 casos aleatorios, sin fallos. Quedaron fuera las 2 pruebas de ese archivo que necesitan la app.
 - Pendiente: suite completa en macOS y comprobación en la app.
+
+### 2026-12-28 · Comandos de texto en archivos CRLF
+- Objetivo: que los comandos de texto funcionen con `\r\n` y no mezclen saltos.
+- Archivos afectados: `LitteraFrontmatter.swift` (nuevo `LitteraTextLines`, junto a `LitteraLineBreak`), `LitteraTextCommands.swift`, `LitteraMarkdownFormatter.swift`, `LitteraEditingTarget.swift` (Intro), `LitteraDocumentStatistics.swift`; pruebas `LitteraLineBreakCommandsTests` (nueva) y `LitteraLiteralInputTests`.
+- Cambios: ordenar, duplicar, tareas, listas, citas y encabezados conservan el salto de cada línea; lo insertado (Intro, continuar lista, bloque de código, separador, tabla) usa el primer salto del documento. Negrita y similares no abarcan el salto. El recuento de párrafos trata `\r\n` como un solo salto.
+- Pruebas ejecutadas y resultado (Linux, Swift 6.2): 49 pruebas unitarias sin AppKit, 0 fallos. Con textos aleatorios: 640 000 comparaciones CRLF frente a `\n` con el mismo resultado, y 465 000 con `\n` antes y después del cambio, sin diferencias.
+- Pendiente: suite completa en macOS y la prueba de Intro (`testReturnKeepsDocumentLineBreaks`), que necesita AppKit y no se ha ejecutado. Pegar texto con `\n` en un archivo CRLF sigue mezclando saltos.

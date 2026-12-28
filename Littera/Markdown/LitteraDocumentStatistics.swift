@@ -21,7 +21,12 @@ nonisolated struct LitteraDocumentStatistics: Equatable, Sendable {
         var inWord = false
         var inParagraph = false
         var lineHasContent = false
+        var previousIsCR = false
         for c in prose.unicodeScalars {
+            // `\r\n` es un solo salto: su `\n` no es una línea en blanco.
+            let completesCRLF = previousIsCR && c == "\n"
+            previousIsCR = c == "\r"
+            if completesCRLF { continue }
             let isNL = c == "\n" || c == "\r"
             if isNL {
                 inWord = false

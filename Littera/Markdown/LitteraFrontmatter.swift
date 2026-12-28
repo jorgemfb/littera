@@ -93,3 +93,31 @@ nonisolated enum LitteraLineBreak {
         text.first(where: isBreak).map { String($0) } ?? "\n"
     }
 }
+
+/// Texto separado en líneas que recuerda el salto de cada una, para editarlas
+/// sin cambiar los saltos del documento.
+nonisolated struct LitteraTextLines {
+    var contents: [String] = []
+    /// Salto con el que acaba cada línea; vacío en la última si no lo tiene.
+    private(set) var breaks: [String] = []
+
+    /// El salto final no abre otra línea vacía.
+    init(_ text: String) {
+        var start = text.startIndex
+        while let end = text[start...].firstIndex(where: LitteraLineBreak.isBreak) {
+            contents.append(String(text[start..<end]))
+            breaks.append(String(text[end]))
+            start = text.index(after: end)
+        }
+        if start < text.endIndex || contents.isEmpty {
+            contents.append(String(text[start...]))
+            breaks.append("")
+        }
+    }
+
+    /// Las líneas con los saltos en su sitio.
+    var text: String { zip(contents, breaks).map { $0 + $1 }.joined() }
+
+    /// Longitud UTF-16 del salto final (0 si no lo hay).
+    var finalBreakLength: Int { breaks.last?.utf16.count ?? 0 }
+}

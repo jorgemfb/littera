@@ -204,10 +204,8 @@ nonisolated enum LitteraMarkdownFormatter {
 
     private static func transformLines(in ns: NSString, selection: NSRange, style: LineStyle) -> LitteraTextEdit {
         let block = ns.paragraphRange(for: selection)
-        var blockText = ns.substring(with: block)
-        let trailingNewline = blockText.hasSuffix("\n")
-        if trailingNewline { blockText.removeLast() }
-        let lines = blockText.components(separatedBy: "\n")
+        var text = LitteraTextLines(ns.substring(with: block))
+        let lines = text.contents
         let parts = lines.map(parse)
         let content = parts.enumerated().filter { !lines[$0.offset].trimmingCharacters(in: .whitespaces).isEmpty }.map(\.element)
 
@@ -225,7 +223,7 @@ nonisolated enum LitteraMarkdownFormatter {
         }()
 
         var number = 1
-        let result: [String] = zip(lines, parts).map { line, part in
+        text.contents = zip(lines, parts).map { line, part -> String in
             let isEmpty = line.trimmingCharacters(in: .whitespaces).isEmpty
             switch style {
             case .quote:
@@ -255,8 +253,8 @@ nonisolated enum LitteraMarkdownFormatter {
             }
         }
 
-        let replacement = result.joined(separator: "\n") + (trailingNewline ? "\n" : "")
-        let newLength = (replacement as NSString).length - (trailingNewline ? 1 : 0)
+        let replacement = text.text
+        let newLength = (replacement as NSString).length - text.finalBreakLength
         let newSelection: NSRange
         if selection.length == 0, lines.count == 1 {
             // Cursor al final de la línea transformada.
@@ -275,10 +273,11 @@ nonisolated enum LitteraMarkdownFormatter {
             return insertBlock("```\n\n```", cursorOffset: 4, in: ns, at: selection)
         }
         let block = ns.paragraphRange(for: selection)
-        var body = ns.substring(with: block)
-        let trailingNewline = body.hasSuffix("\n")
-        if trailingNewline { body.removeLast() }
-        let replacement = "```\n" + body + "\n```" + (trailingNewline ? "\n" : "")
+        let body = ns.substring(with: block)
+        let lineBreak = LitteraLineBreak.used(in: ns as String)
+        // El salto final del bloque, si lo hay, pasa detrás del cierre.
+        let finalBreak = body.last.flatMap { LitteraLineBreak.isBreak($0) ? String($0) : nil }
+        let replacement = "```" + lineBreak + (finalBreak == nil ? body + lineBreak : body) + "```" + (finalBreak ?? "")
         // Cursor tras el fence de apertura, para escribir el lenguaje.
         return LitteraTextEdit(
             range: block,
@@ -291,35 +290,58 @@ nonisolated enum LitteraMarkdownFormatter {
     /// texto anterior y posterior cuando hace falta.
     private static func insertBlock(_ block: String, cursorOffset: Int, in ns: NSString, at selection: NSRange) -> LitteraTextEdit {
         let location = selection.location
-        let newline: unichar = 0x0A
-        func char(_ index: Int) -> unichar? { index >= 0 && index < ns.length ? ns.character(at: index) : nil }
+        let lineBreak = LitteraLineBreak.used(in: ns as String)
 
         var prefix = ""
         if location > 0 {
-            if char(location - 1) != newline {
-                prefix = "\n\n"
-            } else if char(location - 2) != newline, location > 1 {
-                prefix = "\n"
+            let previous = breakLength(endingAt: location, in: ns)
+            if previous == 0 {
+                prefix = lineBreak + lineBreak
+            } else if location > previous, breakLength(endingAt: location - previous, in: ns) == 0 {
+                prefix = lineBreak
             }
         }
         var suffix = ""
         let end = NSMaxRange(selection)
-        if let next = char(end) {
-            if next != newline {
-                suffix = "\n\n"
-            } else if let following = char(end + 1), following != newline {
-                suffix = "\n"
+        if end < ns.length {
+            let next = breakLength(startingAt: end, in: ns)
+            if next == 0 {
+                suffix = lineBreak + lineBreak
+            } else if end + next < ns.length, breakLength(startingAt: end + next, in: ns) == 0 {
+                suffix = lineBreak
             }
         }
-        let replacement = prefix + block + suffix
+        // `block` y `cursorOffset` vienen con `\n`: se pasan al salto del documento.
+        func converted(_ text: String) -> String { text.replacingOccurrences(of: "\n", with: lineBreak) }
+        let cursor = (converted((block as NSString).substring(to: cursorOffset)) as NSString).length
         return LitteraTextEdit(
             range: selection,
-            replacement: replacement,
-            selection: NSRange(location: location + (prefix as NSString).length + cursorOffset, length: 0)
+            replacement: prefix + converted(block) + suffix,
+            selection: NSRange(location: location + (prefix as NSString).length + cursor, length: 0)
         )
     }
 
+    /// Longitud del salto de línea que acaba en `index` (0 si no hay).
+    private static func breakLength(endingAt index: Int, in ns: NSString) -> Int {
+        guard index > 0 else { return 0 }
+        switch ns.character(at: index - 1) {
+        case 0x0A: return index > 1 && ns.character(at: index - 2) == 0x0D ? 2 : 1
+        case 0x0D: return 1
+        default: return 0
+        }
+    }
+
+    /// Longitud del salto de línea que empieza en `index` (0 si no hay).
+    private static func breakLength(startingAt index: Int, in ns: NSString) -> Int {
+        guard index < ns.length else { return 0 }
+        switch ns.character(at: index) {
+        case 0x0A: return 1
+        case 0x0D: return index + 1 < ns.length && ns.character(at: index + 1) == 0x0A ? 2 : 1
+        default: return 0
+        }
+    }
+
     private static func isWhitespace(_ unit: unichar) -> Bool {
-        unit == 0x20 || unit == 0x09 || unit == 0x0A
+        unit == 0x20 || unit == 0x09 || unit == 0x0A || unit == 0x0D
     }
 }

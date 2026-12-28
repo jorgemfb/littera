@@ -65,6 +65,18 @@ final class LitteraLiteralInputTests: XCTestCase {
         XCTAssertTrue(view.isContinuousSpellCheckingEnabled)
     }
 
+    /// Intro usa el salto del documento y no mezcla `\n` en un archivo CRLF.
+    func testReturnKeepsDocumentLineBreaks() {
+        let windows = makeEditor("uno\r\ndos")
+        windows.insertNewline(nil)
+        XCTAssertTrue(windows.string.unicodeScalars.elementsEqual("uno\r\ndos\r\n".unicodeScalars))
+        XCTAssertEqual(windows.selectedRange(), NSRange(location: 10, length: 0))
+
+        let unix = makeEditor("uno\ndos")
+        unix.insertNewline(nil)
+        XCTAssertEqual(unix.string, "uno\ndos\n")
+    }
+
     func testFilterKeepsMarksAndDropsRewrites() {
         let range = NSRange(location: 0, length: 4)
         let results: [NSTextCheckingResult] = [

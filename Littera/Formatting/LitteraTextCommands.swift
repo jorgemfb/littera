@@ -144,13 +144,16 @@ nonisolated enum LitteraTextCommands {
         var range = selection
         if range.length > 0, NSMaxRange(range) <= ns.length, ns.character(at: NSMaxRange(range) - 1) == 0x0A {
             range.length -= 1
+            if range.length > 0, ns.character(at: NSMaxRange(range) - 1) == 0x0D { range.length -= 1 } // \r\n
         }
         return ns.lineRange(for: range)
     }
 
+    /// Longitud de la línea sin su salto (`\n`, `\r\n` o `\r`).
     private static func contentLength(of line: NSRange, in ns: NSString) -> Int {
         var length = line.length
         if length > 0, ns.character(at: line.location + length - 1) == 0x0A { length -= 1 }
+        if length > 0, ns.character(at: line.location + length - 1) == 0x0D { length -= 1 }
         return length
     }
 
@@ -195,7 +198,7 @@ nonisolated enum LitteraTextCommands {
     private static func duplicateLines(in ns: NSString, selection: NSRange) -> LitteraTextEdit {
         let block = linesRange(in: ns, selection: selection)
         let blockText = ns.substring(with: block)
-        if blockText.hasSuffix("\n") {
+        if blockText.last.map(LitteraLineBreak.isBreak) == true {
             return LitteraTextEdit(
                 range: NSRange(location: NSMaxRange(block), length: 0),
                 replacement: blockText,
@@ -203,29 +206,29 @@ nonisolated enum LitteraTextCommands {
             )
         }
         // Última línea sin salto final.
+        let lineBreak = LitteraLineBreak.used(in: ns as String)
         return LitteraTextEdit(
             range: NSRange(location: NSMaxRange(block), length: 0),
-            replacement: "\n" + blockText,
-            selection: NSRange(location: selection.location + block.length + 1, length: selection.length)
+            replacement: lineBreak + blockText,
+            selection: NSRange(location: selection.location + block.length + lineBreak.utf16.count, length: selection.length)
         )
     }
 
     private static func sortLines(in ns: NSString, selection: NSRange, ascending: Bool, locale: Locale) -> LitteraTextEdit? {
         let block = linesRange(in: ns, selection: selection)
         let blockText = ns.substring(with: block)
-        let endsWithNewline = blockText.hasSuffix("\n")
-        let lines = (endsWithNewline ? String(blockText.dropLast()) : blockText).components(separatedBy: "\n")
-        guard lines.count > 1 else { return nil }
+        var lines = LitteraTextLines(blockText)
+        guard lines.contents.count > 1 else { return nil }
         // Orden natural de la lengua de la interfaz: sin distinguir mayúsculas
         // y con los números por su valor («2» antes que «10»).
-        let sorted = lines.enumerated().sorted { a, b in
+        lines.contents = lines.contents.enumerated().sorted { a, b in
             let order = a.element.compare(b.element, options: [.caseInsensitive, .numeric], range: nil, locale: locale)
             if order == .orderedSame { return a.offset < b.offset }
             return ascending ? order == .orderedAscending : order == .orderedDescending
         }.map(\.element)
-        let replacement = sorted.joined(separator: "\n") + (endsWithNewline ? "\n" : "")
+        let replacement = lines.text
         guard replacement != blockText else { return nil }
-        let selected = NSRange(location: block.location, length: (replacement as NSString).length - (endsWithNewline ? 1 : 0))
+        let selected = NSRange(location: block.location, length: (replacement as NSString).length - lines.finalBreakLength)
         return LitteraTextEdit(range: block, replacement: replacement, selection: selected)
     }
 
@@ -306,18 +309,17 @@ nonisolated enum LitteraTextCommands {
     private static func toggleTask(in ns: NSString, selection: NSRange) -> LitteraTextEdit? {
         let block = linesRange(in: ns, selection: selection)
         let blockText = ns.substring(with: block)
-        let endsWithNewline = blockText.hasSuffix("\n")
-        var lines = (endsWithNewline ? String(blockText.dropLast()) : blockText).components(separatedBy: "\n")
+        var lines = LitteraTextLines(blockText)
 
         var taskStates: [Int: Bool] = [:]
-        for (index, line) in lines.enumerated() {
+        for (index, line) in lines.contents.enumerated() {
             if let checked = listMarker(in: line)?.taskChecked { taskStates[index] = checked }
         }
 
         var caretDelta = 0
         if taskStates.isEmpty {
             // Ninguna tarea: las líneas con texto pasan a ser tareas pendientes.
-            for (index, line) in lines.enumerated() where !line.trimmingCharacters(in: .whitespaces).isEmpty {
+            for (index, line) in lines.contents.enumerated() where !line.trimmingCharacters(in: .whitespaces).isEmpty {
                 let nsLine = line as NSString
                 let converted: String
                 if let marker = listMarker(in: line) {
@@ -327,25 +329,25 @@ nonisolated enum LitteraTextCommands {
                     converted = nsLine.substring(to: indentLength) + "- [ ] " + nsLine.substring(from: indentLength)
                 }
                 if index == 0 { caretDelta = (converted as NSString).length - nsLine.length }
-                lines[index] = converted
+                lines.contents[index] = converted
             }
         } else {
             // Todas hechas: se desmarcan. Si no, se marcan las pendientes.
             let markDone = taskStates.values.contains(false)
             for (index, _) in taskStates {
-                let nsLine = lines[index] as NSString
-                guard let offset = listMarker(in: lines[index])?.taskStateOffset else { continue }
-                lines[index] = nsLine.replacingCharacters(in: NSRange(location: offset, length: 1), with: markDone ? "x" : " ")
+                let nsLine = lines.contents[index] as NSString
+                guard let offset = listMarker(in: lines.contents[index])?.taskStateOffset else { continue }
+                lines.contents[index] = nsLine.replacingCharacters(in: NSRange(location: offset, length: 1), with: markDone ? "x" : " ")
             }
         }
 
-        let replacement = lines.joined(separator: "\n") + (endsWithNewline ? "\n" : "")
+        let replacement = lines.text
         guard replacement != blockText else { return nil }
         let newSelection: NSRange
         if selection.length == 0 {
             newSelection = NSRange(location: max(block.location, selection.location + caretDelta), length: 0)
         } else {
-            newSelection = NSRange(location: block.location, length: (replacement as NSString).length - (endsWithNewline ? 1 : 0))
+            newSelection = NSRange(location: block.location, length: (replacement as NSString).length - lines.finalBreakLength)
         }
         return LitteraTextEdit(range: block, replacement: replacement, selection: newSelection)
     }
@@ -368,8 +370,7 @@ nonisolated enum LitteraTextCommands {
         }
 
         for (index, line) in lines.enumerated() {
-            var end = line.location + contentLength(of: line, in: ns)
-            if end > line.location, ns.character(at: end - 1) == 0x0D { end -= 1 } // \r\n
+            let end = line.location + contentLength(of: line, in: ns)
             let content = ns.substring(with: NSRange(location: line.location, length: end - line.location))
             if isFence(content) {
                 inFence.toggle()
@@ -489,7 +490,7 @@ nonisolated enum LitteraTextCommands {
         } else {
             marker = "\((item.number ?? 0) + 1)" + String(item.delimiter ?? ".")
         }
-        var insertion = "\n" + item.indent + marker + item.spacing
+        var insertion = LitteraLineBreak.used(in: text) + item.indent + marker + item.spacing
         if item.taskChecked != nil { insertion += "[ ] " }
         return LitteraTextEdit(
             range: NSRange(location: caret, length: 0),
@@ -594,7 +595,7 @@ nonisolated enum LitteraTextCommands {
         let ns = text as NSString
         guard selection.length > 0, NSMaxRange(selection) <= ns.length else { return nil }
         let selected = ns.substring(with: selection)
-        guard !selected.contains("\n"), !selected.trimmingCharacters(in: .whitespaces).isEmpty else { return nil }
+        guard !selected.contains(where: LitteraLineBreak.isBreak), !selected.trimmingCharacters(in: .whitespaces).isEmpty else { return nil }
         let candidate = pasted.trimmingCharacters(in: .whitespacesAndNewlines)
         guard isLinkableURL(candidate), !isLinkableURL(selected.trimmingCharacters(in: .whitespaces)) else { return nil }
         let destination = candidate.contains("(") || candidate.contains(")") ? "<\(candidate)>" : candidate
