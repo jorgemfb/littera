@@ -549,3 +549,9 @@ Usar esta plantilla para **cada sesión de Codex o de diseño en ChatGPT**. Es e
 - Medido en **Linux**, Release, texto sintético de 992 KB, mediana de 15, antes → después: Intro en párrafo 127 → menos de 0,01 ms; Intro en lista 128 → 4 ms; recuentos 90 → 5 ms; comparación 3,1 → 0,02 ms. No son cifras de macOS: falta el A/B en Release con el arnés de la app.
 - Pruebas (Linux): 49 unitarias sin fallos y 150 000 textos aleatorios con el mismo resultado antes y después (salvo las palabras de las estadísticas, que ahora siguen a la barra de estado).
 - Pendiente: compilar, pasar la suite y medir en macOS.
+
+### 2026-12-28 · Título largo que ocultaba los botones de la barra
+- Síntoma (capturas del propietario): con un nombre de archivo largo, propiedades, lupa y `···` desaparecían de la barra o quedaban en el menú `»`.
+- Causa: el título ocupaba siempre todo su ancho. Ya ocurría en la 1.0.1: la barra no cambió en la 1.0.2.
+- Cambio visual pedido por el propietario: ancho máximo de 560 pt y recorte por el centro. Los nombres cortos se ven igual.
+- Pendiente: compilar en macOS, ejecutar `testLongTitleDoesNotPushTheToolbarButtonsOut` y comprobarlo en la app con la ventana mínima. En Linux solo se ha comprobado la sintaxis.

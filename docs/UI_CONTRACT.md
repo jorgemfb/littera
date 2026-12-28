@@ -29,7 +29,7 @@ Dividido:
 
 | Elemento | Lugar |
 |---|---|
-| Documento activo | Título centrado de la barra nativa; el punto `•` indica cambios sin guardar |
+| Documento activo | Título centrado de la barra nativa; el punto `•` indica cambios sin guardar. Un nombre largo se recorta por el centro (máximo 560 pt) y nunca desplaza los botones |
 | Documentos abiertos | Clic en el título o `⇧⌘O` (paleta) |
 | Modos Fuente / Dividido / Vista previa | `⌘1`–`⌘3`, menú Visualización, paleta `⌘K` |
 | Buscar y reemplazar | Lupa o `⌘F` (popover); `⌥⌘F` reemplazar |

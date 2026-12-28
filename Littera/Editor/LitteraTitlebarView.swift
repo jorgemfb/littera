@@ -13,27 +13,31 @@ struct LitteraDocumentTitle: View {
 
     var body: some View {
         Button(action: openDocuments) {
-            HStack(spacing: LitteraDesign.Titlebar.titleSpacing) {
-                Circle()
-                    .fill(colors.accent)
-                    .frame(
-                        width: LitteraDesign.Titlebar.indicatorDiameter,
-                        height: LitteraDesign.Titlebar.indicatorDiameter
-                    )
-                    .accessibilityHidden(true)
+            LitteraWidthLimit(maxWidth: LitteraDesign.Titlebar.titleMaxWidth) {
+                HStack(spacing: LitteraDesign.Titlebar.titleSpacing) {
+                    Circle()
+                        .fill(colors.accent)
+                        .frame(
+                            width: LitteraDesign.Titlebar.indicatorDiameter,
+                            height: LitteraDesign.Titlebar.indicatorDiameter
+                        )
+                        .accessibilityHidden(true)
 
-                Text(fileName)
-                    .font(.system(size: LitteraDesign.Titlebar.documentFontSize, weight: .medium))
-                    .foregroundStyle(colors.primaryText)
-                    .lineLimit(1)
+                    Text(fileName)
+                        .font(.system(size: LitteraDesign.Titlebar.documentFontSize, weight: .medium))
+                        .foregroundStyle(colors.primaryText)
+                        .lineLimit(1)
+                        // Se recorta por el centro: la extensión queda a la vista.
+                        .truncationMode(.middle)
 
-                if isDirty {
-                    Text("•")
-                        .font(.system(size: 12))
-                        .foregroundStyle(colors.accent)
+                    if isDirty {
+                        Text("•")
+                            .font(.system(size: 12))
+                            .foregroundStyle(colors.accent)
+                            .fixedSize()
+                    }
                 }
             }
-            .fixedSize(horizontal: true, vertical: false)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -48,6 +52,23 @@ struct LitteraDocumentTitle: View {
         let title = L10n.tr("ui.cambiar.de.documento.abierto", locale: locale)
         guard let shortcut = LitteraShortcuts.shared.display(for: "documents.switch") else { return title }
         return "\(title) (\(shortcut))"
+    }
+}
+
+/// El contenido con su ancho natural, sin pasar de `maxWidth`. Si el título
+/// midiera más que la barra, macOS llevaría los botones al menú `»`.
+struct LitteraWidthLimit: Layout {
+    let maxWidth: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let content = subviews.first else { return .zero }
+        let natural = content.sizeThatFits(.unspecified)
+        guard natural.width > maxWidth else { return natural }
+        return content.sizeThatFits(ProposedViewSize(width: maxWidth, height: nil))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
     }
 }
 

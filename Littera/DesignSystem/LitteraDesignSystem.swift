@@ -7,6 +7,8 @@ import SwiftUI
 enum LitteraDesign {
     enum Titlebar {
         static let documentFontSize: CGFloat = 13
+        /// Cabe centrado en la ventana mínima (960) junto a los botones.
+        static let titleMaxWidth: CGFloat = 560
         static let actionIconSize: CGFloat = 14
         static let indicatorDiameter: CGFloat = 7
         static let titleSpacing: CGFloat = 8

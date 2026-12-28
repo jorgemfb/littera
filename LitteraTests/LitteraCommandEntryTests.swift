@@ -170,6 +170,21 @@ final class LitteraCommandEntryTests: XCTestCase {
         }
     }
 
+    /// Un nombre largo se recorta: si no, los botones de la derecha acababan
+    /// en el menú `»` de la barra.
+    func testLongTitleDoesNotPushTheToolbarButtonsOut() {
+        func size(_ name: String, dirty: Bool = false) -> CGSize {
+            NSHostingView(rootView: LitteraDocumentTitle(fileName: name, isDirty: dirty, openDocuments: {})).fittingSize
+        }
+        let long = String(repeating: "Un nombre de documento muy largo ", count: 8) + ".md"
+        let limit = LitteraDesign.Titlebar.titleMaxWidth
+        XCTAssertLessThanOrEqual(size(long).width, limit + 1)
+        XCTAssertGreaterThan(size(long).width, limit / 2, "Aprovecha el espacio disponible")
+        XCTAssertLessThanOrEqual(size(long, dirty: true).width, limit + 1)
+        XCTAssertEqual(size(long).height, size("a.md").height, accuracy: 1, "Una sola línea")
+        XCTAssertLessThan(size("a.md").width, 100, "Un nombre corto conserva su ancho")
+    }
+
     /// El tooltip del título usa el atajo configurado, no uno escrito a mano.
     func testTitleHelpShowsTheConfiguredShortcut() {
         let help = LitteraDocumentTitle.helpText(locale: Locale(identifier: "es"))
