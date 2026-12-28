@@ -1,0 +1,36 @@
+# Compila Littera y pasa la suite completa en macOS 27 con Xcode 27.
+name: Pruebas
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pruebas-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pruebas:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Versiones
+        run: sw_vers && xcodebuild -version
+      - name: Compilar y probar
+        run: bash Tools/probar.sh
+      - name: Final del registro si falla
+        if: failure()
+        run: tail -n 150 build/pruebas.log
+      - name: Guardar registros
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: registros-pruebas
+          path: build/*.log
+          if-no-files-found: ignore
