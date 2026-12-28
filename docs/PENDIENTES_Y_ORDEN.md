@@ -1,7 +1,7 @@
 # Littera · Estado y siguiente iteración
 
 **Fecha:** 2026-11-08 · **Rama:** `main` (fusionada desde `feature/littera-ui-redesign`) · **Respaldo previo:** `backup/pre-v1-30caf81`
-**Versión:** **1.0.1** (build 15, etiqueta local `v1.0.1`, 2026-11-08): corrige los diagramas Mermaid invisibles en la Vista previa. La 1.0.0 fue la build 14 (`v1.0.0`) y la RC1 la 13.
+**Versión:** **1.0.2** (build 16, 2026-12-28): corrige la edición de propiedades en archivos con CRLF. La 1.0.1 fue la build 15 (`v1.0.1`). La 1.0.0 fue la build 14 (`v1.0.0`) y la RC1 la 13.
 **Estado:** 1.0.0 cerrada. Suite completa: **334 pruebas, 0 fallos, 12 omitidas** (9 de benchmark, que solo corren con `LITTERA_BENCH`, y 3 de foco de teclado que se omiten si la app de pruebas no está al frente). La hoja de ruta 2.0 está en `docs/historico/PENDIENTES_Y_ORDEN_2.0.md`.
 
 Origen: auditoría del 2026-11-07 (hallazgos H1–H23). Cada paso es un commit con compilación, suite completa y, si toca la interfaz, capturas en claro y oscuro.
@@ -71,6 +71,11 @@ Arnés A/B en Release con corpus sintético (ver `AGENTS.md`). Diagnóstico medi
 | H23 | — | Guardado atómico también con hard links (D81) |
 
 Pendiente fuera del código: firma Developer ID y notarización (cuenta de Apple Developer); comprobar que los marcadores sobreviven a una actualización firmada.
+
+## 1.0.2 (2026-12-28)
+- Editar una propiedad en un archivo con saltos de línea de Windows (CRLF) ya no borra otras claves ni rompe el cierre del frontmatter.
+- Pruebas automáticas en GitHub Actions (`.github/workflows/pruebas.yml`).
+- Pendiente: crear el DMG en un Mac, etiqueta `v1.0.2` y Release. Los comandos de líneas (ordenar, duplicar…) siguen tratando mal el CRLF.
 
 ## 1.0.1 (2026-11-08)
 - Los diagramas Mermaid vuelven a verse en Vista previa y Dividido (se maquetaban con ~1 pt de alto). DMG: `dist/Littera-1.0.1.dmg`.

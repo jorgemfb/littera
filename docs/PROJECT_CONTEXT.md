@@ -10,7 +10,7 @@ Principio: *Littera debe sentirse como un editor Markdown nativo, precioso y cal
 **Quién decide:** el propietario (Jorge) aprueba los cambios visuales y de experiencia. Las decisiones vigentes están en `DECISIONS.md` (la última prevalece).
 
 ## Estado
-**1.0.1** (build 15, etiqueta local `v1.0.1`, 2026-11-08), en `main`; la 1.0.0 es `v1.0.0`. La simplificación v1 está aplicada (bloques A–D de la auditoría del 2026-11-07 y decisiones D76–D88). Las pruebas manuales que faltan y la siguiente iteración están en `PENDIENTES_Y_ORDEN.md`.
+**1.0.2** (build 16, 2026-12-28), en `main`; la 1.0.1 es `v1.0.1` y la 1.0.0, `v1.0.0`. La simplificación v1 está aplicada (bloques A–D de la auditoría del 2026-11-07 y decisiones D76–D88). Las pruebas manuales que faltan y la siguiente iteración están en `PENDIENTES_Y_ORDEN.md`.
 
 ## La ventana (D76)
 - Una ventana con el documento activo. Barra superior **nativa** de una fila: título centrado y pulsable (documentos abiertos) y, a la derecha, propiedades del frontmatter, lupa y `···`.

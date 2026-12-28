@@ -10,13 +10,13 @@ Editor de Markdown **nativo para macOS**, escrito en Swift, SwiftUI y AppKit. Ab
 - **Exportación** a PDF y HTML, con índice opcional.
 - Interfaz en **español e inglés**, claro y oscuro, atajos configurables.
 
-**Versión actual:** 1.0.1 · **Requisitos:** macOS 27 o posterior.
+**Versión actual:** 1.0.2 · **Requisitos:** macOS 27 o posterior.
 
 ## Instalación
 
-1. Descarga `Littera-1.0.1.dmg` desde [Releases](https://github.com/jorgemfb/littera/releases).
+1. Descarga `Littera-1.0.2.dmg` desde [Releases](https://github.com/jorgemfb/littera/releases).
 2. Abre el DMG y arrastra **Littera** a **Aplicaciones**.
-3. **La primera vez**, macOS avisará de que no puede comprobar el desarrollador: esta versión no lleva firma Developer ID ni notarización de Apple. Abre Littera con **clic derecho → Abrir → Abrir**, o ve a **Ajustes del Sistema → Privacidad y seguridad → Abrir igualmente**. Solo hace falta una vez.
+3. **La primera vez**, macOS avisará de que no puede comprobar el desarrollador: esta versión no lleva firma Developer ID ni notarización de Apple. Intenta abrir Littera una vez y después ve a **Ajustes del Sistema → Privacidad y seguridad → Abrir igualmente**. Solo hace falta una vez.
 
 Littera se ejecuta en la sandbox de macOS y no tiene permiso de red: solo accede a los archivos y carpetas que abres o eliges.
 
@@ -76,4 +76,4 @@ Incluye componentes de terceros con sus propias licencias: Swift Markdown (Apach
 
 **Littera** is a native Markdown editor for macOS, built with Swift, SwiftUI and AppKit. It is local-first (no account, works offline, plain UTF-8 `.md` files), with three modes (Source, Split, Preview), a `⌘K` command palette, CommonMark + GFM, native Mermaid diagrams, an editable YAML frontmatter panel and PDF/HTML export. The interface is available in Spanish and English.
 
-Download the DMG from [Releases](https://github.com/jorgemfb/littera/releases). The app is not signed with a Developer ID yet, so the first time open it with **right-click → Open**. Requires macOS 27 or later. To build it, open `Littera.xcodeproj` in Xcode 27 and run the **Littera** scheme. Released under the [MIT License](LICENSE).
+Download the DMG from [Releases](https://github.com/jorgemfb/littera/releases). The app is not signed with a Developer ID yet, so the first time try to open it once and then go to **System Settings → Privacy & Security → Open Anyway**. Requires macOS 27 or later. To build it, open `Littera.xcodeproj` in Xcode 27 and run the **Littera** scheme. Released under the [MIT License](LICENSE).

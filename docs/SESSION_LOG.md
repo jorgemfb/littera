@@ -505,5 +505,6 @@ Usar esta plantilla para **cada sesión de Codex o de diseño en ChatGPT**. Es e
 - Síntoma: editar una propiedad de un archivo con `\r\n` podía borrar otras claves y pegar el cierre al último valor (`title: Nuevo---`).
 - Causa: para Swift `\r\n` es un solo carácter, distinto de `\n`; el YAML conservaba el salto final y no se separaba en líneas.
 - Corrección: `LitteraFrontmatter.yaml` llega siempre con `\n`; `yamlRange` sigue apuntando al texto original (lo usa el resaltado). Al editar, las líneas que no cambian conservan su salto y las escritas llevan el del documento.
-- Prueba: `LitteraFrontmatterLineBreakTests` (6). Ejecutada en Linux (Swift 6.2) junto con las demás pruebas de propiedades sin AppKit: 32, 0 fallos. **Pendiente en macOS:** compilación con Xcode, suite completa y comprobación en la app.
+- Prueba: `LitteraFrontmatterLineBreakTests` (6). Ejecutada en Linux (Swift 6.2) junto con las demás pruebas de propiedades sin AppKit: 32, 0 fallos. En macOS, el propietario informa de que la suite pasó en su Mac con Xcode (2026-12-28).
 - Sin tocar: los comandos de líneas (ordenar, duplicar…) también tratan mal `\r\n`.
+- **Littera 1.0.2** (build 16): publica esta corrección. README: desde macOS 15, «clic derecho → Abrir» ya no evita el aviso de Gatekeeper; se indica «Abrir igualmente» en Ajustes del Sistema. DMG, etiqueta y Release, pendientes.
