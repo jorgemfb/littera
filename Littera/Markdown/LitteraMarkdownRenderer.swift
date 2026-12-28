@@ -848,7 +848,7 @@ private struct LitteraCodeBlockView: View {
             .textSelection(.enabled)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(16)
-            .padding(.trailing, 64)
+            .padding(.trailing, LitteraPreviewTextBuilder.copyButtonReserve)
             .background(colors.secondary, in: RoundedRectangle(cornerRadius: 10))
             .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(colors.line, lineWidth: 1))
             .overlay(alignment: .topTrailing) { copyButton }

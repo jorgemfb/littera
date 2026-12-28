@@ -92,6 +92,9 @@ struct LitteraPreviewTextBuilder {
 
     // MARK: - Contexto
 
+    /// Ancho reservado al botón Copiar en los bloques de código.
+    static let copyButtonReserve: CGFloat = 64
+
     /// Dónde está el bloque: dentro de citas, listas o tareas completadas.
     private struct Context {
         var indent: CGFloat = 0
@@ -291,7 +294,8 @@ struct LitteraPreviewTextBuilder {
         let padding: CGFloat = 16
         var inner = context
         inner.indent += padding
-        inner.tailIndent += padding
+        // Hueco a la derecha para el botón Copiar, que va sobre el texto.
+        inner.tailIndent += padding + Self.copyButtonReserve
         inner.marker = nil
         let start = output.length
         if let marker = context.marker { output.append(marker) }

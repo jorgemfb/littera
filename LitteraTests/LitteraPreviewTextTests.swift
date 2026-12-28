@@ -60,6 +60,34 @@ final class LitteraPreviewTextTests: XCTestCase {
         XCTAssertTrue(font.isFixedPitch)
     }
 
+    /// Una primera línea larga pasaba por debajo del botón Copiar.
+    func testLongCodeLeavesRoomForTheCopyButton() throws {
+        let result = build("```texto\nfind . -name \"*.log\" -mtime -7 -ls | awk '{ print $7, $11 }' | sort -rn | head -20\n```\n")
+        let width: CGFloat = 440
+        let storage = NSTextStorage(attributedString: result.text)
+        let layout = NSLayoutManager()
+        let container = NSTextContainer(size: NSSize(width: width, height: .greatestFiniteMagnitude))
+        container.lineFragmentPadding = 0
+        layout.addTextContainer(container)
+        storage.addLayoutManager(layout)
+        layout.ensureLayout(for: container)
+
+        let button = NSButton(title: L10n.tr("ui.copiado", locale: style.locale), target: nil, action: nil)
+        button.bezelStyle = .accessoryBarAction
+        button.controlSize = .small
+        button.font = .systemFont(ofSize: 12)
+        button.sizeToFit()
+        let limit = width - 8 - button.frame.width
+
+        let range = try XCTUnwrap(result.codeBlocks.first?.range)
+        var lines = 0
+        layout.enumerateLineFragments(forGlyphRange: layout.glyphRange(forCharacterRange: range, actualCharacterRange: nil)) { _, used, _, _, _ in
+            lines += 1
+            XCTAssertLessThanOrEqual(used.maxX, limit, "Línea \(lines)")
+        }
+        XCTAssertGreaterThan(lines, 1, "El código es más largo que la columna")
+    }
+
     func testQuoteListsTasksAndRule() {
         let result = build("> Una cita\n\n- [x] hecha\n- [ ] pendiente\n\n1. uno\n2. dos\n\n---\n")
         let text = result.text

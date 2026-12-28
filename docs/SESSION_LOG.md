@@ -565,3 +565,9 @@ Usar esta plantilla para **cada sesión de Codex o de diseño en ChatGPT**. Es e
 - Segunda pasada en macOS (`ce17f1c`): la prueba de la ventana pasa y Deshacer ya no aparece en el editor nuevo, pero la prueba escribió «X» en un editor que no guardaba en el primer documento. Hipótesis sin confirmar: durante el cambio conviven dos editores y la prueba tomaba el primero que encontraba. Ahora busca el del documento y, si falla, muestra qué editores hay.
 - Tercera pasada en macOS (`9e76312`): la prueba ya usa el editor correcto y falla de verdad: el segundo documento conserva «texto tecleado» en un grupo abierto. Vaciar el historial de la ventana no es fiable. Ahora cada editor tiene su propio `UndoManager` (`undoManager(for:)`), y la ventana devuelve el del editor visible para que ⌘Z siga funcionando sin el foco en él, como en Vista previa.
 - Como antes, volver a un documento empieza con el historial vacío.
+- Cuarta pasada en macOS (`3ed001b`): 31 pruebas de Deshacer, modos y propiedades sin fallos. La suite completa está pendiente.
+
+### 2026-12-28 · El botón Copiar tapaba el código
+- Síntoma (capturas del propietario): una primera línea larga pasaba por debajo de Copiar; había que dejar una línea en blanco.
+- Causa: la Vista previa con TextKit no reservaba los 64 pt a la derecha que sí deja la versión SwiftUI. Ahora ambas usan la misma medida; el código ajusta antes la línea y el bloque no gana altura vacía.
+- Pendiente: compilar en macOS, ejecutar `testLongCodeLeavesRoomForTheCopyButton` y comprobarlo en la app.

@@ -7,6 +7,7 @@ Cada punto indica cómo se comprueba: **[XCTest]** lo cubre la suite automática
 ## Ventana y barra superior (D76, `UI_CONTRACT.md`)
 - [ ] Una sola fila nativa: semáforo, título centrado, botón de propiedades, lupa y `···`. [manual]
 - [ ] Con un nombre de archivo muy largo y la ventana en su ancho mínimo, el título se recorta y se ven propiedades, lupa y `···`, sin menú `»`. [XCTest + manual]
+- [ ] En Vista previa y Dividido, una línea de código larga no pasa por debajo del botón Copiar. [XCTest + manual]
 - [ ] El punto `•` del título aparece con cambios sin guardar y desaparece al guardar. [manual]
 - [ ] Clic en el título y `⇧⌘O` abren los documentos abiertos; el tooltip muestra el atajo configurado. [XCTest + manual]
 - [ ] Cerrar la única ventana sale de Littera; con cambios sin guardar, pregunta antes (D82). [XCTest + manual]
