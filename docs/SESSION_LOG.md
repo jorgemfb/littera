@@ -579,3 +579,6 @@ Usar esta plantilla para **cada sesión de Codex o de diseño en ChatGPT**. Es e
 - Solución: se vuelve al historial de la ventana. Al entrar el editor de otro documento, el anterior deja de anotar pasos, se cierra el grupo abierto y se vacía. `LitteraApplicationDelegate` queda como en la 1.0.2.
 - `testEditInPreviewCanBeUndoneBackInSource` deshace y rehace ahora desde el historial de la ventana.
 - Pendiente: repetir las pruebas y el menú Edición en macOS.
+- Comprobado por el propietario en macOS (`0f58244`): suite completa con 359 pruebas, 0 fallos y 12 omitidas (9 de rendimiento; las otras 3, previsiblemente las del foco de las paletas, que exigen la app al frente). Edición → Deshacer está activo en Vista previa y devuelve el título anterior.
+- Sin confirmar a mano: botón Copiar y título largo con la ventana mínima (sus pruebas automáticas pasan). Sin probar: rendimiento en macOS y un conflicto real de iCloud con tres versiones.
+- Las ejecuciones de GitHub Actions no han dado resultado: se cancelaron o siguen en cola.
