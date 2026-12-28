@@ -36,7 +36,9 @@ final class LitteraMainWindowTests: XCTestCase {
         window.contentView = NSHostingView(rootView: LitteraMainWindow(
             documentStore: store,
             applicationDelegate: applicationDelegate
-        ))
+        )
+        // Sin las preferencias de este Mac, como el modo inicial.
+        .defaultAppStorage(LitteraTestDefaults.make()))
         window.orderFront(nil)
         self.window = window
         spin(1)

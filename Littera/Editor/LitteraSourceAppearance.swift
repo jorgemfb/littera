@@ -278,16 +278,26 @@ final class LitteraSourceColumnTextView: LitteraEditorTextView {
         }
     }
 
-    private var hasOwnUndoHistory = false
+    private var needsUndoReset = true
 
     /// El historial de deshacer es de la ventana y cada documento tiene su
-    /// propio editor: al llegar a ella, el nuevo empieza sin los pasos del
-    /// anterior. Solo la primera vez; moverse dentro de la ventana no lo vacía.
+    /// propio editor: el nuevo empieza sin los pasos del anterior. Se vacía al
+    /// llegar a la ventana y otra vez cuando SwiftUI ha terminado el cambio;
+    /// nunca después de la primera edición.
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
-        guard window != nil, !hasOwnUndoHistory else { return }
-        hasOwnUndoHistory = true
-        undoManager?.removeAllActions()
+        if needsUndoReset { undoManager?.removeAllActions() }
+    }
+
+    func finishUndoReset() {
+        guard needsUndoReset, window != nil, let undoManager else { return }
+        needsUndoReset = false
+        undoManager.removeAllActions()
+    }
+
+    override func didChangeText() {
+        needsUndoReset = false
+        super.didChangeText()
     }
 
     override func setFrameSize(_ newSize: NSSize) {

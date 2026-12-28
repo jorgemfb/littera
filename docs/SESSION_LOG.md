@@ -555,3 +555,10 @@ Usar esta plantilla para **cada sesión de Codex o de diseño en ChatGPT**. Es e
 - Causa: el título ocupaba siempre todo su ancho. Ya ocurría en la 1.0.1: la barra no cambió en la 1.0.2.
 - Cambio visual pedido por el propietario: ancho máximo de 560 pt y recorte por el centro. Los nombres cortos se ven igual.
 - Pendiente: compilar en macOS, ejecutar `testLongTitleDoesNotPushTheToolbarButtonsOut` y comprobarlo en la app con la ventana mínima. En Linux solo se ha comprobado la sintaxis.
+
+### 2026-12-28 · Primera pasada en macOS: dos pruebas con fallos
+- El propietario pasó la suite en Xcode (`935de31`): 3 errores en 2 pruebas.
+- `testUndoHistoryDoesNotCrossDocuments`, línea 123: error de la prueba; cambiaba de documento y volvía sin dejar que SwiftUI recreara el editor. Ahora espera.
+- La misma prueba, línea 136: la corrección de Deshacer (`05ca904`) **no funcionaba**; el editor nuevo conservaba el historial del anterior. Ahora se vacía otra vez cuando SwiftUI ha terminado el cambio, nunca tras la primera edición. La causa exacta no está confirmada: si vuelve a fallar, el mensaje da los datos para encontrarla.
+- `testOpensOnTheEditorFillingTheWindow` (549,5 de 1100 pt): la ventana arrancó en Dividido, según lo que indican la medida y la preferencia «Vista inicial» de la app de pruebas. La prueba ya no lee las preferencias del Mac.
+- Pendiente: repetir en macOS; aquí solo se ha comprobado la sintaxis.

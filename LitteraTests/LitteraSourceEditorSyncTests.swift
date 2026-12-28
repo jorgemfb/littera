@@ -119,8 +119,11 @@ final class LitteraSourceEditorSyncTests: XCTestCase {
         store.newDocument(locale: Locale(identifier: "es_ES"))
         let secondID = store.activeDocumentID
         store.updateMarkdown(for: secondID, text: "unoX")
+        // Sin esperar, SwiftUI no llega a ver el cambio de ida y vuelta.
+        XCTAssertTrue(wait { findTextView(in: content).map { $0 !== initial } ?? false }, "Editor del segundo")
         store.activeDocumentID = firstID
-        XCTAssertTrue(wait { findTextView(in: content).map { $0 !== initial && $0.string == "uno" } ?? false })
+        XCTAssertTrue(wait { findTextView(in: content)?.string == "uno" }, "Editor del primero")
+        drain()
         let first = try XCTUnwrap(findTextView(in: content))
         window?.makeFirstResponder(first)
         first.setSelectedRange(NSRange(location: 3, length: 0))
@@ -133,7 +136,11 @@ final class LitteraSourceEditorSyncTests: XCTestCase {
         XCTAssertTrue(wait { findTextView(in: content).map { $0 !== first } ?? false })
         drain()
         let second = try XCTUnwrap(findTextView(in: content))
-        XCTAssertFalse(second.undoManager?.canUndo ?? true, "El editor nuevo empieza sin historial")
+        XCTAssertNotNil(second.undoManager)
+        XCTAssertFalse(
+            second.undoManager?.canUndo ?? false,
+            "El editor nuevo empieza sin historial; paso: «\(second.undoManager?.undoActionName ?? "")», nivel: \(second.undoManager?.groupingLevel ?? -1), ventana: \(second.window != nil), es el de la ventana: \(second.undoManager === window?.undoManager)"
+        )
         second.undoManager?.undo()
         drain()
         XCTAssertEqual(store.documents.first { $0.id == firstID }?.markdown, "unoX")

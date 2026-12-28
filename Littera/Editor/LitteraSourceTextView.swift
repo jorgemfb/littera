@@ -394,6 +394,7 @@ struct LitteraSourceTextView: NSViewRepresentable {
                     self.suppressScrollUpdates = false
                     return
                 }
+                textView.finishUndoReset()
                 scrollView.layoutSubtreeIfNeeded()
                 textView.layoutSubtreeIfNeeded()
                 self.applySelection(self.parent.selectedRanges, to: textView)
